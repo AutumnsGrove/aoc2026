@@ -1,0 +1,7 @@
+date,machine,language,scope,day,best_us,median_us
+2026-12-01,Apple_M2,rust,process,1,2383.3,2889.4
+2026-12-01,Apple_M2,rust,startup,0,2321.9,2581.4
+2026-12-01,Apple_M2,c,process,1,2087.8,2192.6
+2026-12-01,Apple_M2,c,startup,0,2012.8,2265.6
+2026-12-01,Apple_M2,python,process,1,12891.9,13932.5
+2026-12-01,Apple_M2,python,startup,0,11281.0,11742.0

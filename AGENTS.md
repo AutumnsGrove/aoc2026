@@ -31,6 +31,25 @@ The binary also prints its own `spent` line to stderr while working. That number
 starts after process startup, which costs about 2 ms on its own — fine to ignore
 at the one-second scale, useless for judging a 17 µs solve.
 
+## Three languages, one rule
+
+Rust is the project and the only language that has to keep the promise. `c/` and
+`python/` hold the same puzzles as **yardsticks**: measured with the same clock, on
+the same input, to keep the one-second budget honest about what it buys.
+
+Rules that keep the comparison from lying:
+
+- A yardstick must print **the same answer** as the Rust version, and both must
+  pass a self-check against the puzzle's worked example.
+- Every number in `results/` comes from `tools/wall.py`, which times a spawned
+  process from outside. Never compare a number from `make bench` (in process) to
+  one from `make compare` (whole process); they measure different things, and the
+  difference is two milliseconds.
+- A faster *algorithm* is not a faster *language*. If two implementations use
+  different approaches, say so in the same breath as the number.
+- Yardsticks start at day 1 and grow only on request. Do not solve day 12 in C
+  because it is 3 µs faster; Rust is the point.
+
 ## Commands
 
 ```sh
@@ -40,6 +59,10 @@ make bench      # best-of-200 timings per part, plus the whole pipeline
 make test       # cargo test
 make time       # the rule
 make wall       # the rule again, repeated, reported in microseconds
+make c          # day 1 in C
+make python     # day 1 in Python
+make compare    # all three, on the same clock
+make results    # append a measurement run to results/timings.csv
 ```
 
 Underneath these are plain cargo commands; read the `Makefile` when in doubt.
@@ -54,7 +77,12 @@ rust/src/bench.rs     best-of-N timing and duration formatting
 rust/src/input.rs     inputs/dayNN.txt lookup and a legible missing-file error
 rust/src/days/mod.rs  the day registry: number → part1/part2 function pointers
 rust/src/days/dayNN.rs  one day per file
-inputs/          dayNN.txt, gitignored; see inputs/README.md
+c/day01.c             yardstick: day 1 in C
+python/day01.py       yardstick: day 1 in Python
+tools/wall.py         the one clock every recorded number comes from
+tools/record.sh       appends a run to results/timings.csv
+results/              timings.csv, ANSWERS.md, and the README explaining both
+inputs/               dayNN.txt, gitignored; see inputs/README.md
 ```
 
 Adding a day is: write `rust/src/days/dayNN.rs` with `pub fn part1(&[u8]) -> u64`,
@@ -115,4 +143,6 @@ She drives AI to write code and is learning Rust by watching it happen, so:
 
 ## Status
 
-See `README.md` for the day table. Keep it current in the same commit as the code.
+`results/ANSWERS.md` is the answer of record — a submitted answer that the site
+accepted, written down here, not in a chat window. `README.md` carries the day
+table. Keep both current in the same commit as the code.

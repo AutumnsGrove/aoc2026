@@ -1,0 +1,11 @@
+# Input checksums
+#
+# The input files themselves stay out of git: they are personal to an Advent of
+# Code account. This file records their identity instead, so an answer or a
+# timing can always be tied to the exact numbers it came from, and a re-pasted
+# or truncated input is caught before it wastes an hour.
+#
+#   make inputs    re-records this file from whatever is in inputs/
+#
+# sha256                                                           file       lines  bytes  recorded
+  d0ed0ad889500399d616a0d291ece1a79dd45478650dbdcc2f7f902950c4c675 day01.txt   2007   8028  2026-12-01

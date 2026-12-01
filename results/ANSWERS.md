@@ -1,0 +1,22 @@
+# Answers
+
+The point of this file is that an answer should exist in the repository, not only
+in a chat window and not only on the Advent of Code site. When day 18 breaks day
+1's helper, this is how you find out.
+
+| Date | Day | Part | Answer | Site |
+|------|----:|-----:|-------:|:----:|
+| 2026-12-01 | 1 | 1 | 399060480 | accepted |
+
+Rules for this table:
+
+- **One row per submitted answer.** `accepted` means the site took it; `rejected`
+  stays in the table too, because a wrong answer that was chased down is worth
+  remembering.
+- **Answers only.** The input is gitignored and stays that way; these numbers
+  derive from it and are useless without it, which is what makes them safe.
+- **Part 2 is not guessed.** A row appears after the site says yes, not after
+  `make all` prints something plausible.
+
+The same table, machine-readable, lives in `answers.csv` for anything that wants
+to diff it later.

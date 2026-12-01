@@ -4,11 +4,14 @@ Advent of Code 2026 in Rust. Every star, and **the entire process — reading al
 25 inputs, solving all 50 parts, printing every answer — in under one second.**
 
 ```sh
-make all      # every solved day
-make day N=1  # one day
-make bench    # where the time actually goes
-make time     # the rule
-make wall     # the rule, repeated, in microseconds
+make           # every solved day (Rust — the one that counts)
+make day N=1   # one day
+make bench     # where the time actually goes, per part
+make time      # the rule: whole process, /usr/bin/time -p
+make wall      # the rule again, repeated, in microseconds
+make compare   # Rust, C and Python on the same clock
+make results   # append this run to results/timings.csv
+make test      # cargo test + the C and Python self-checks
 ```
 
 ## Why
@@ -22,54 +25,59 @@ read from disk.
 That makes the whole month a Rust course with daily homework. Everything is
 measured (`make bench`), everything is committed, and the slow days get explained.
 
+## Three languages
+
+Rust is the project. C and Python exist for exactly one day so far, as yardsticks:
+the same puzzle, the same rule, the same clock, to see what the budget actually
+buys.
+
+Day 1, whole process, best of 20 runs (Apple M2):
+
+| Language | Process | of which start-up | of which puzzle |
+|---|---:|---:|---:|
+| Rust | 2 383 µs | 2 322 µs | ~60 µs |
+| C | 2 088 µs | 2 013 µs | ~75 µs |
+| Python | 12 892 µs | 11 281 µs | ~1 600 µs |
+
+Python spends eleven milliseconds before it reads the file. That is the argument
+for the rule, in one row.
+
+In process, input already in memory, best of 200: Rust 17.3 µs, C 5.0 µs, Python
+157.4 µs — but those three are **different algorithms**, so they are not a
+language comparison. Read [`results/README.md`](results/README.md) for why, for
+the noise floor, and for the machine these came off.
+
 ## Inputs
 
 Not in git — Advent of Code inputs are personal and [the site asks that they not
-be published](https://adventofcode.com/about). Save yours as
-`inputs/dayNN.txt`; see [`inputs/README.md`](inputs/README.md). The binary runs
-from the repository root and reads them from there.
+be published](https://adventofcode.com/about). Save yours as `inputs/dayNN.txt`;
+see [`inputs/README.md`](inputs/README.md). Every implementation runs from the
+repository root and reads them from there.
 
 ## Status
 
+Answers are in [`results/ANSWERS.md`](results/ANSWERS.md) — `✔` means the site
+accepted it.
+
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
-| 1 | Dusty Shed | … | — |
-
-`…` means the code exists here but the answer has not been accepted by the site
-yet. `✔` means the site took it.
-
-Times from `make time` (all solved days in one process):
-
-| Date | Days solved | Wall clock |
-|------|------------:|-----------:|
-| — | 0 | — |
-
-## Where the time goes
-
-Measured, not guessed, on day 1:
-
-| What | Time |
-|------|-----:|
-| process start + exit, solving nothing | 2.00 ms |
-| `aoc2026 all` with day 1 present | 2.06 ms |
-| ...of which solving day 1 | 16.7 µs |
-| ...of which reading day 1's 8 KB input | ~9 µs |
-
-The lesson is already visible: the process itself costs two milliseconds
-before a single puzzle is touched, so day 1's arithmetic is 3 % of the run.
-At this scale all 25 days would finish in about 4 ms. The one-second budget
-will not be lost to overhead — it will be lost to the two or three days each
-year that want a graph search or a simulation, and those are the ones this
-repository is really about.
+| 1 | Dusty Shed | ✔ | — |
 
 ## Layout
 
 ```
-rust/src/main.rs        cli and the read → solve → format → single write pipeline
-rust/src/bench.rs       best-of-N timing
-rust/src/input.rs       inputs/dayNN.txt
-rust/src/days/mod.rs    number → part1/part2
-rust/src/days/dayNN.rs  one day each
+rust/              the project
+  src/main.rs        cli and the read → solve → format → single write pipeline
+  src/bench.rs       best-of-N timing, and timing the process from outside
+  src/input.rs       inputs/dayNN.txt
+  src/days/mod.rs    number → part1/part2
+  src/days/dayNN.rs  one day each
+c/day01.c          yardstick: the same puzzle in C
+python/day01.py    yardstick: the same puzzle in Python
+tools/wall.py      one clock, used for every number in results/
+tools/record.sh    appends a measurement run to results/timings.csv
+results/           the numbers and the answers, recorded, not remembered
+inputs/            dayNN.txt, gitignored
 ```
 
 Conventions, commands and the rules live in [`AGENTS.md`](AGENTS.md).
