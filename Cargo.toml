@@ -1,0 +1,19 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+description = "Advent of Code 2026 — every star, entire process under one second"
+publish = false
+
+# No dependencies, and that is a rule, not an accident. See AGENTS.md.
+
+# The one-second goal is measured on the built binary, so the release profile is
+# part of the solution: fat LTO and one codegen unit let the inliner work across
+# the whole crate instead of one module at a time.
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
