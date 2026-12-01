@@ -9,9 +9,134 @@ and do not prove.
 
 ```sh
 make results     # append this run to timings.csv
-make compare     # the same three runs, printed instead of recorded
+make compare     # the same five runs, printed instead of recorded
+make inner       # in-process timings, all five, no start-up
 make inputs      # re-record input checksums after saving a new day
 ```
+
+## The machine
+
+| | |
+|---|---|
+| Machine | Apple M2 |
+| OS | macOS 26.3 |
+| Rust | rustc 1.91.1 (release build: fat LTO, 1 codegen unit, `panic=abort`) |
+| C | Apple clang 21.0.0, `-std=c11 -O3 -march=native` |
+| Go | go1.27.4, `-trimpath -ldflags='-s -w'` |
+| Python | 3.13.13 (Miniforge), no third-party packages |
+| TypeScript | Node v26.7.0, running `ts/day01.ts` directly (types stripped at parse) |
+
+## Columns
+
+| Column | Meaning |
+|---|---|
+| `date` | when the row was recorded |
+| `machine` | `sysctl machdep.cpu.brand_string`, so a row from another box is obvious |
+| `language` | `rust`, `c`, `go`, `python` or `ts` |
+| `scope` | `process`: the whole program solving day 1. `startup`: a runtime doing nothing. `solve`: in process, input in memory, no start-up, no I/O |
+| `day` | which puzzle; `0` for a `startup` row |
+| `best_us` | fastest of 20 runs, microseconds |
+| `median_us` | middle of 20 runs, microseconds |
+
+`best` and `median` are both kept because they disagree: the median includes every
+interruption, the best is what the code costs when nothing else is happening.
+Optimising shows up in `best` first.
+
+## What one run costs, day 1, both parts
+
+Best of 20, whole process:
+
+| Language | Process | Start-up | Work |
+|---|---:|---:|---:|
+| C | 2 303 µs | 2 212 µs | ~91 µs |
+| Rust | 2 741 µs | 2 608 µs | ~132 µs |
+| Go | 3 086 µs | 2 714 µs | ~371 µs |
+| Python | 15 000 µs | 12 287 µs | ~2 713 µs |
+| TypeScript (Node) | 64 662 µs | 31 852 µs | ~32 810 µs |
+
+Read the `Work` column with its own caveat, in the next section. Read the `Process`
+column as: every runtime spends one to thirty-one milliseconds arriving, and day
+1's arithmetic is not in that league.
+
+**The `Work` subtraction is only trustworthy at the top of this table.** It is the
+difference between two measurements of a 2–3 millisecond number, so anything under
+about 100 µs in that column is noise wearing a number. C at ~91 µs and Rust at
+~132 µs are not distinguishable; Go at ~371 µs is a real difference, and Python's
+and Node's are enormous.
+
+### Node pays twice for arriving
+
+`node -e ''` with no modules costs **31 852 µs**. Loading `ts/day01.ts` — reading
+it, stripping the types, compiling the ES module — costs **60 951 µs** before the
+puzzle begins. So Node's start-up is two layers, and only the first is comparable
+to Python's or Go's:
+
+| | Time |
+|---|---:|
+| Node VM, no modules | 31 852 µs |
+| Node VM + load this one `.ts` module | 60 951 µs |
+| Two solves (part 1 and part 2) | ~380 µs |
+
+Three fifths of that program is the module system and the type-stripper. The
+puzzle is 0.6 % of it.
+
+## In process, input already in memory
+
+Best of 200, the puzzle alone, each part doing its own parse:
+
+| Language | Part 1 | Part 2 | How the frequency table is built |
+|---|---:|---:|---|
+| C | 4.0 µs | 5.0 µs | count straight into `counts[id]`, one pass, no sort |
+| Rust | 17.0 µs | 17.0 µs | `Vec<u64>`, `sort_unstable`, walk the runs |
+| Go | 44.4 µs | 38.0 µs | `[]int`, `slices.Sort`, walk the runs |
+| Python | 158.4 µs | 164.2 µs | `bytes.split()` + `Counter` |
+| TypeScript | 190.4 µs | 189.1 µs | `Map`, then sort the entries |
+
+**Only C uses a different algorithm**, and it is the fastest row because of it. Rust,
+Go, Python and TypeScript all sort. So the C number is not a language result, and
+it is the standing reminder that the cheapest optimisation here is the data
+structure, not the compiler. Giving C's counting array to any of the others is a
+change of roughly fifteen lines, and results/README.md has no reason to guess what
+it would do.
+
+### Why Go is 2.6× slower than Rust at the same algorithm
+
+Measured separately, because a number nobody can explain is a number to distrust:
+
+| Go | Time |
+|---|---:|
+| parse only | 10.8 µs |
+| parse + sort | 32.8 µs |
+| sort of an already-sorted slice | 1.3 µs |
+
+So the parse loop costs ~11 µs and the sort ~22 µs. Rust's parse is ~2 µs and its
+sort ~15 µs for the same 2 007 integers. Go pays for bounds checks in a byte loop
+that LLVM turns into something leaner in Rust, and for `slices.Sort` being generic
+over a dictionary rather than specialised for `int`. Both are real, both are
+irrelevant next to 2 700 µs of start-up.
+
+## What the numbers say
+
+- **Start-up is the whole story at this puzzle size.** Until a day's work reaches
+  milliseconds, a whole-process number measures the runtime, not the code.
+- **The same trick beats a better language.** C wins by not sorting. That is what
+  a speed budget is for.
+- **Python's floor is 12 ms and Node's is 32 ms.** They get one process for all 25
+  days, so those floors are paid once — the budget is 1 000 ms, so neither is
+  disqualified. They are simply starting 30 ms behind.
+- **Go's floor is close to C's and Rust's** (2.7 ms against 2.2 and 2.6), which is
+  the least intuitive result in the table: a garbage-collected runtime with a
+  scheduler starts as fast as a C binary.
+
+## Noise
+
+Repeated runs of the *same* binary on the same input drifted by 7 % to 15 %
+depending on the moment — a laptop, not a benchmark rig. So:
+
+- Differences under ~10 % are not a result. Do not report them as one.
+- `best` is the value to compare; `median` is context.
+- A change has to show up as a bigger gap than the drift before it earns a commit
+  message claiming it.
 
 ## The other files here
 
@@ -22,94 +147,3 @@ make inputs      # re-record input checksums after saving a new day
 - `input-checksums.txt` — sha256, line count and byte count of each input. The
   inputs themselves never enter git; this is how a timing is tied to the exact
   numbers that produced it.
-
-## The machine
-
-| | |
-|---|---|
-| Machine | Apple M2 |
-| OS | macOS 26.3 |
-| Rust | rustc 1.91.1 (release build: fat LTO, 1 codegen unit, `panic=abort`) |
-| C | Apple clang 21.0.0, `-std=c11 -O3 -march=native` |
-| Python | 3.13.13 (Miniforge), no third-party packages |
-
-## Columns
-
-| Column | Meaning |
-|---|---|
-| `date` | when the row was recorded |
-| `machine` | `sysctl machdep.cpu.brand_string`, so a row from another box is obvious |
-| `language` | `rust`, `c`, or `python` |
-| `scope` | `process`: the whole program solving day 1. `startup`: the same program doing nothing. `solve`: in process, input already in memory, no start-up, no I/O |
-| `day` | which puzzle; `0` for a `startup` row |
-| `best_us` | fastest of 20 runs, microseconds |
-| `median_us` | middle of 20 runs, microseconds |
-
-`best` and `median` are both kept because they disagree: the median is what you
-get on average and includes every interruption, the best is what the code costs
-when nothing else is happening. Optimising shows up in `best` first.
-
-## What one run costs, 2026-12-01
-
-Day 1, both parts, whole process, best of 20 (second recorded run in
-`timings.csv`; the first one was part 1 only and is still in the log):
-
-| Language | Process | Startup (nothing) | Work |
-|---|---:|---:|---:|
-| Rust | 2 348 µs | 2 253 µs | ~95 µs |
-| C | 1 962 µs | 1 940 µs | ~22 µs |
-| Python | 12 847 µs | 10 574 µs | ~2 273 µs |
-
-Read the `Work` column, not the `Process` column. Day 1's arithmetic is between
-0.05 ms and 1.6 ms, and every runtime spends one to eleven milliseconds simply
-arriving. A whole-process number on a puzzle this small is a measurement of
-process start-up with a rounding error where the puzzle should be.
-
-That is not a reason to stop measuring the whole process — it is the rule, and by
-day 20 the puzzle will be bigger than the runtime. It is a reason to read the
-`startup` rows as the floor they are.
-
-## In process, input already in memory
-
-Best of 200, the puzzle alone, per part:
-
-| Language | Part 1 | Part 2 | How |
-|---|---:|---:|---|
-| Rust | 16.5 µs | 16.5 µs | parse into a `Vec<u64>`, `sort_unstable`, walk the runs |
-| C | 4.0 µs | 4.0 µs | parse and count straight into `counts[id]`, one pass, no sort |
-| Python | 153.8 µs | 154.3 µs | `bytes.split()` + `Counter.most_common` |
-
-Both parts are the same frequency table read from opposite ends, so each number
-above is the whole cost of one part — parse included. Under `all` the Rust and C
-versions each pay that twice, once per part: 32.9 µs and 8.0 µs. A shared pass
-would halve both, and is the obvious optimisation if day 1 ever matters to the
-budget. It does not yet.
-
-**These are not a language comparison.** They are three different algorithms:
-Rust sorts, C counts. C is four times faster here because the C version never
-sorts anything, not because C is four times faster than Rust.
-
-The fix is to write the counting version in Rust and then re-measure, which is a
-one-pass change to `rust/src/days/day01.rs`. It waits until part 2's rule is
-known, because part 2 may well change what needs counting.
-
-What the numbers *do* already say, and it is the interesting part:
-
-- **The same trick beats a better language.** Giving up the sort is worth more
-  than any compiler. That is the lesson a speed budget is for.
-- **Python's floor is 11 ms.** It could receive the fastest algorithm ever
-  written and still lose to a Rust program that does nothing, and still consume
-  more than 1 % of a one-second budget before solving anything.
-- **C's start-up is 300 µs cheaper than Rust's.** `std` initialisation, mostly.
-  At 25 days in one process that is paid once, which is why `aoc2026 all` is one
-  process and not twenty-five.
-
-## Noise
-
-Repeated runs of the *same* binary on the same input drifted by 7 % to 15 %
-depending on the moment — a laptop, not a benchmark rig. So:
-
-- Differences under ~10 % are not a result. Do not report them as one.
-- `best` is the value to compare; `median` is context.
-- A change has to show up as a bigger gap than the drift before it earns a
-  commit message claiming it.

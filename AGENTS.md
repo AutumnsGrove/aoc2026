@@ -31,23 +31,30 @@ The binary also prints its own `spent` line to stderr while working. That number
 starts after process startup, which costs about 2 ms on its own — fine to ignore
 at the one-second scale, useless for judging a 17 µs solve.
 
-## Three languages, one rule
+## Five languages, one rule
 
-Rust is the project and the only language that has to keep the promise. `c/` and
-`python/` hold the same puzzles as **yardsticks**: measured with the same clock, on
-the same input, to keep the one-second budget honest about what it buys.
+Rust is the project and the only language that has to keep the promise. `c/`,
+`go/`, `python/` and `ts/` hold the same puzzles as **yardsticks**: measured with
+the same clock, on the same input, to keep the one-second budget honest about what
+it buys. They exist because Autumn knows Python well and wants a point of
+reference in the languages she is learning — reading the same puzzle five ways is
+the lesson.
 
 Rules that keep the comparison from lying:
 
-- A yardstick must print **the same answer** as the Rust version, and both must
-  pass a self-check against the puzzle's worked example.
+- A yardstick must print **the same answer** as the Rust version, and every
+  implementation must pass a self-check (`--check`) against the puzzle's worked
+  example. `make test` runs all five.
 - Every number in `results/` comes from `tools/wall.py`, which times a spawned
-  process from outside. Never compare a number from `make bench` (in process) to
-  one from `make compare` (whole process); they measure different things, and the
-  difference is two milliseconds.
-- A faster *algorithm* is not a faster *language*. If two implementations use
-  different approaches, say so in the same breath as the number.
-- Yardsticks start at day 1 and grow only on request. Do not solve day 12 in C
+  process from outside. Never compare a number from `make bench`/`make inner` (in
+  process) to one from `make compare` (whole process); they measure different
+  things, and the difference is milliseconds.
+- A faster *algorithm* is not a faster *language*. Only `c/day01.c` counts instead
+  of sorting, so its row wins on data structure. Say so in the same breath as the
+  number, every time.
+- Write each implementation the way that language would be written, not as Rust
+  with different punctuation. Idioms are the lesson.
+- Yardsticks start at day 1 and grow only on request. Do not solve day 12 in Go
   because it is 3 µs faster; Rust is the point.
 
 ## Commands
@@ -56,13 +63,17 @@ Rules that keep the comparison from lying:
 make all        # answers for every solved day
 make day N=1    # one day, while solving it
 make bench      # best-of-200 timings per part, plus the whole pipeline
-make test       # cargo test
+make inner      # the same for all five languages, one line each
+make test       # cargo test, plus every language's self-check
 make time       # the rule
 make wall       # the rule again, repeated, reported in microseconds
 make c          # day 1 in C
+make go         # day 1 in Go
 make python     # day 1 in Python
-make compare    # all three, on the same clock
+make ts         # day 1 in TypeScript, run by Node
+make compare    # all five, on the same clock
 make results    # append a measurement run to results/timings.csv
+make inputs     # record the inputs' checksums, never the inputs
 ```
 
 Underneath these are plain cargo commands; read the `Makefile` when in doubt.
@@ -77,8 +88,10 @@ rust/src/bench.rs     best-of-N timing and duration formatting
 rust/src/input.rs     inputs/dayNN.txt lookup and a legible missing-file error
 rust/src/days/mod.rs  the day registry: number → part1/part2 function pointers
 rust/src/days/dayNN.rs  one day per file
-c/day01.c             yardstick: day 1 in C
-python/day01.py       yardstick: day 1 in Python
+c/day01.c             yardstick: day 1 in C, counting array
+go/day01.go           yardstick: day 1 in Go, slices.Sort
+python/day01.py       yardstick: day 1 in Python, Counter
+ts/day01.ts           yardstick: day 1 in TypeScript, run by Node directly
 tools/wall.py         the one clock every recorded number comes from
 tools/record.sh       appends a run to results/timings.csv
 results/              timings.csv, ANSWERS.md, and the README explaining both
@@ -111,6 +124,24 @@ add `pub mod dayNN;`, add one entry to `DAYS`.
   specific day, not as an architecture imposed on all of them.
 - **Comments say why.** The code says what. Assume the reader is Autumn in three
   weeks, mid-December, tired, and holding a puzzle she has half forgotten.
+
+## Inputs are not published
+
+This repository is public. Advent of Code's about page asks: *"If you're posting a
+code repository somewhere, please don't include parts of Advent of Code like the
+puzzle text or your inputs."* So it does not.
+
+- `inputs/*.txt` is gitignored. `results/input-checksums.txt` is the only trace of
+  an input: sha256, line count, byte count. Enough to prove which numbers produced
+  an answer, nothing that would let someone else run the puzzle.
+- No puzzle text is stored. Each day module's doc comment summarises its rule in
+  one or two lines, which is what the code actually needs.
+- The puzzle's worked example (twenty-one numbers) **is** embedded in every
+  implementation's `--check`. That is a deliberate, documented exception: it is the
+  only independent ground truth for the algorithm, it is a test fixture rather
+  than an input, and it is the smallest one that can catch a broken
+  implementation. If that turns out to be the wrong call, it is one constant per
+  file to replace.
 
 ## Committing
 

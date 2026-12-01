@@ -1,23 +1,25 @@
-# aoc2026 — three languages, one rule.
+# aoc2026 — five languages, one rule.
 #
 #   make            every solved day, Rust. The project.
 #   make day N=3    one day
-#   make bench      best-of-N per part, in process
+#   make bench      best-of-N per part, in process (Rust only)
+#   make inner      the same, for every language, one line each
 #   make wall       the rule, repeated, from outside the process
 #   make time       the rule, via /usr/bin/time -p
-#   make c          day 1 in C
-#   make python     day 1 in Python
-#   make compare    all three, on the same clock
+#   make compare    all five, on the same clock
 #   make results    append this run to results/timings.csv
 #   make inputs     record the inputs' checksums (not the inputs)
-#   make test       cargo test, plus the C and Python self-checks
+#   make answers    the answers so far
+#   make test       cargo test, plus every language's self-check
 
 RUST_BIN := rust/target/release/aoc2026
 C_BIN    := target/day01
-PY_BIN   := python3 python/day01.py
+GO_BIN   := target/day01-go
+PY_CMD   := python3 python/day01.py
+TS_CMD   := node ts/day01.ts
 WALL_PY  := tools/wall.py
 
-.PHONY: default all day bench time wall c python compare results inputs answers test fmt clean
+.PHONY: default all day bench inner time wall c go python ts compare results inputs answers test fmt clean
 
 default: all
 
@@ -28,6 +30,10 @@ $(C_BIN): c/day01.c
 	@mkdir -p target
 	cc -std=c11 -O3 -march=native -Wall -Wextra -o $@ $<
 
+$(GO_BIN): go/day01.go go/go.mod
+	@mkdir -p target
+	cd go && go build -trimpath -ldflags='-s -w' -o ../$(GO_BIN) .
+
 all: $(RUST_BIN)
 	@./$(RUST_BIN) all
 
@@ -37,6 +43,14 @@ day: $(RUST_BIN)
 
 bench: $(RUST_BIN)
 	@./$(RUST_BIN) bench
+
+# In process, input already in memory: the algorithm without a runtime in the way.
+inner: $(RUST_BIN) $(C_BIN) $(GO_BIN)
+	@echo "rust";   ./$(RUST_BIN) bench
+	@echo "c";      ./$(C_BIN) --bench
+	@echo "go";     ./$(GO_BIN) --bench
+	@echo "python"; $(PY_CMD) --bench
+	@echo "ts";     $(TS_CMD) --bench
 
 # /usr/bin/time -p reports the process wall clock: cold start, file reads,
 # solving, printing, exit. Coarse, but it is the number the project is judged on.
@@ -50,17 +64,25 @@ wall: $(RUST_BIN)
 c: $(C_BIN)
 	@./$(C_BIN)
 
+go: $(GO_BIN)
+	@./$(GO_BIN)
+
 python:
-	@$(PY_BIN)
+	@$(PY_CMD)
 
-# One clock for all three: spawn, wait for exit, best of twenty. Never compare
-# a number this produced to one a different tool produced.
-compare: $(RUST_BIN) $(C_BIN)
-	@printf 'rust     '; python3 $(WALL_PY) -- ./$(RUST_BIN) all
-	@printf 'c        '; python3 $(WALL_PY) -- ./$(C_BIN)
-	@printf 'python   '; python3 $(WALL_PY) -- $(PY_BIN)
+ts:
+	@$(TS_CMD)
 
-results: $(RUST_BIN) $(C_BIN)
+# One clock for all five: spawn, wait for exit, best of twenty. Never compare a
+# number this produced to one `make inner` produced; they measure different things.
+compare: $(RUST_BIN) $(C_BIN) $(GO_BIN)
+	@printf 'rust     '; $(WALL_PY) -- ./$(RUST_BIN) all
+	@printf 'c        '; $(WALL_PY) -- ./$(C_BIN)
+	@printf 'go       '; $(WALL_PY) -- ./$(GO_BIN)
+	@printf 'python   '; $(WALL_PY) -- $(PY_CMD)
+	@printf 'ts       '; $(WALL_PY) -- $(TS_CMD)
+
+results: $(RUST_BIN) $(C_BIN) $(GO_BIN)
 	@./tools/record.sh
 
 # The inputs are gitignored, so their checksums are the only trace of them here.
@@ -68,18 +90,21 @@ results: $(RUST_BIN) $(C_BIN)
 # rather than after an hour of debugging a solution that was never wrong.
 inputs:
 	@./tools/record-inputs.sh >/dev/null
-	@cat results/input-checksums.txt | tail -n +9
+	@tail -n +9 results/input-checksums.txt
 
 answers:
 	@cat results/answers.csv
 
-test: $(C_BIN)
+test: $(C_BIN) $(GO_BIN)
 	cargo test --quiet --manifest-path rust/Cargo.toml
 	@./$(C_BIN) --check
-	@$(PY_BIN) --check
+	@./$(GO_BIN) --check
+	@$(PY_CMD) --check
+	@$(TS_CMD) --check
 
 fmt:
 	cargo fmt --manifest-path rust/Cargo.toml
+	gofmt -w go
 
 clean:
 	cargo clean --manifest-path rust/Cargo.toml
