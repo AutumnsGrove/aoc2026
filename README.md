@@ -10,7 +10,9 @@ make bench     # where the time goes, Rust, per part
 make inner     # the same for all five languages, one line each
 make time      # the rule: whole process, /usr/bin/time -p
 make wall      # the rule again, repeated, in microseconds
-make compare   # all five on the same clock
+make compare   # all five, plus the JS twin and both runtimes
+make js        # day 1 as plain JavaScript, for pricing Node's .ts layer
+make bun       # day 1 under Bun instead of Node
 make results   # append this run to results/timings.csv
 make test      # cargo test + every language's self-check
 ```
@@ -49,9 +51,14 @@ arithmetic is not in that league. Node is the extreme: 32 ms for the VM, another
 
 In process, input already in memory, per part: C 4.0 µs, Rust 17.0 µs, Go 44.4 µs,
 Python 158.4 µs, TypeScript 190.4 µs. Only C uses a different algorithm there
-(counting array, no sort), so its lead is a data structure, not a compiler. Read
-[`results/README.md`](results/README.md) for that caveat, the noise floor, and the
-breakdown of why Go sits between Rust and Python.
+(counting array, no sort), so its lead is a data structure, not a compiler.
+
+Two runtime footnotes with their own numbers: `ts/day01.js` is the same program
+with the types deleted, and it costs Node **24 ms less** — that is what Node's
+TypeScript layer costs on every run, whatever the file size. And the same `.ts`
+file on **Bun** takes 8.0 ms end to end, which is less than Node needs to start
+and do nothing. See [`results/README.md`](results/README.md) for that, the noise
+floor, and why Go sits between Rust and Python.
 
 ## Inputs
 

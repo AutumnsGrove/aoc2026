@@ -71,7 +71,9 @@ make c          # day 1 in C
 make go         # day 1 in Go
 make python     # day 1 in Python
 make ts         # day 1 in TypeScript, run by Node
-make compare    # all five, on the same clock
+make js         # the same program with the types deleted
+make bun        # day 1 under Bun instead of Node
+make compare    # all five, the JS twin, and both runtimes
 make results    # append a measurement run to results/timings.csv
 make inputs     # record the inputs' checksums, never the inputs
 ```
@@ -92,6 +94,7 @@ c/day01.c             yardstick: day 1 in C, counting array
 go/day01.go           yardstick: day 1 in Go, slices.Sort
 python/day01.py       yardstick: day 1 in Python, Counter
 ts/day01.ts           yardstick: day 1 in TypeScript, run by Node directly
+ts/day01.js           the same program, types deleted: prices Node's .ts layer
 tools/wall.py         the one clock every recorded number comes from
 tools/record.sh       appends a run to results/timings.csv
 results/              timings.csv, ANSWERS.md, and the README explaining both

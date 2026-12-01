@@ -47,3 +47,6 @@ row python process 1 -- python3 python/day01.py
 row python startup 0 -- python3 -c pass
 row ts     process 1 -- node ts/day01.ts
 row ts     startup 0 -- node -e ''
+row js     process 1 -- node ts/day01.js
+row ts_bun process 1 -- bun ts/day01.ts
+row ts_bun startup 0 -- bun -e ''

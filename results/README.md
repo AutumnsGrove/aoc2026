@@ -115,6 +115,66 @@ that LLVM turns into something leaner in Rust, and for `slices.Sort` being gener
 over a dictionary rather than specialised for `int`. Both are real, both are
 irrelevant next to 2 700 µs of start-up.
 
+## Runtime study: Node, Bun, and the price of `.ts`
+
+Measured 2026-12-01, after the question "would plain JavaScript be faster, and
+what about Bun?" was asked. Same clock, same rule, same algorithm.
+
+| What runs | Whole process | Runtime floor | Loading the program |
+|---|---:|---:|---:|
+| `node ts/day01.ts` | 57 690 µs | 30 776 µs | ~26 900 µs |
+| `node ts/day01.js` | 33 617 µs | 30 776 µs | ~2 800 µs |
+| `bun ts/day01.ts` (1.4.2, Rust) | 8 035 µs | 3 976 µs | ~4 100 µs |
+| `bun ts/day01.js` (1.4.2, Rust) | 8 023 µs | 3 976 µs | ~4 000 µs |
+| `bun ts/day01.ts` (1.3.14, **Zig**) | 17 742 µs | 4 192 µs | ~13 500 µs |
+
+`Runtime floor` is `node -e ''` / `bun -e ''`: the runtime starting and exiting with
+no modules at all.
+
+### Plain JavaScript on Node: yes, 24 ms faster
+
+Deleting the type annotations takes Node from 57.7 ms to 33.6 ms. The reason is not
+your code: a two-line probe module measures `tiny.ts` at 54.3 ms and `tiny.js` at
+33.3 ms. **Node pays a flat ~21 ms to load its TypeScript transformer**, on every
+run, whatever the file contains. TypeScript on Node is a runtime feature with a
+start-up tax, and the tax is the whole difference.
+
+In process, the same two programs are identical — 182.0 µs and 182.6 µs per part.
+Which is the point: types are erased. They cost nothing to *run*, and ~21 ms to
+*load*.
+
+### Bun: 8 ms, which beats Node's empty start-up
+
+Bun runs the `.ts` file directly in 8.0 ms. Node needs 30.8 ms to start and do
+nothing at all. Bun's transpiler is inside the binary, so TypeScript costs it
+nothing measurable: 8 035 µs for the `.ts` file against 8 023 µs for the `.js` one.
+
+### Zig-era Bun against Rust-era Bun
+
+Bun 1.4.0 (2026-08-20) was the first release rewritten in Rust; 1.3.14 was the last
+Zig one. Both were measured on this machine, the old binary fetched from
+`github.com/oven-sh/bun/releases/download/bun-v1.3.14/bun-darwin-aarch64.zip` into
+`/tmp` and never installed.
+
+| | 1.3.14 (Zig) | 1.4.2 (Rust) |
+|---|---:|---:|
+| Runtime floor (`-e ''`) | 4 192 µs | 3 976 µs |
+| Whole process, `.ts` | 17 742 µs | 8 035 µs |
+| Loading the `.ts` module | ~13 500 µs | ~4 100 µs |
+| In process, per part | 114.5 µs | 92.0 µs |
+
+Read this as version-to-version, not as Rust beating Zig. **JavaScriptCore — the
+engine that runs the JavaScript — is C++ in both releases and was not touched.**
+The start-up floor is the same within noise; what changed by 3.3× is loading a
+TypeScript module, plus a ~20 % change in the puzzle loop that is not explained
+here and was not chased down. Bun's own account attributes the wins to hot-path
+work in the transpiler, cross-language LTO and the port generally — and discloses
+19 known semantic regressions introduced by a mechanical 535 496-line port.
+
+The honest summary: the runtime's implementation language changed, your
+JavaScript's speed mostly did not, and the code *around* the engine got a lot
+faster at getting out of bed.
+
 ## What the numbers say
 
 - **Start-up is the whole story at this puzzle size.** Until a day's work reaches
