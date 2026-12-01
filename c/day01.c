@@ -1,17 +1,20 @@
-/* Day 1 part 1 in C: the yardstick.
+/* Day 1 in C: the yardstick.
  *
  * Same rule as the Rust version — the whole process, reading inputs/day01.txt
  * from the repository root — because a comparison that quietly excludes file
- * I/O or start-up compares nothing.
+ * I/O or start-up compares nothing. Same output format too, for the same reason.
  *
- * Counted, not sorted. The IDs are small integers, so an array of counts
- * indexed by ID is one pass with no comparisons at all, where the Rust version
- * sorts a vector first. The array lives in BSS: 4 MB of zero pages that cost
- * nothing until an ID actually lands on them.
+ * Counted, not sorted. The IDs are small integers, so an array of counts indexed
+ * by ID is one pass with no comparisons at all, where the Rust version sorts a
+ * vector first. The array lives in BSS: 4 MB of zero pages that cost nothing
+ * until an ID actually lands on them.
+ *
+ * Both parts come out of the same frequency table, read from opposite ends.
  *
  * Build: cc -std=c11 -O3 -march=native -Wall -Wextra -o target/day01 c/day01.c
  */
 
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -44,7 +47,7 @@ static inline void count_one(unsigned id)
     }
 }
 
-static unsigned long long multiply_top_three(const char *bytes, size_t len)
+static void fill_counts(const char *bytes, size_t len)
 {
     unsigned id = 0;
     int in_digits = 0;
@@ -63,30 +66,88 @@ static unsigned long long multiply_top_three(const char *bytes, size_t len)
     if (in_digits) {
         count_one(id);
     }
+}
 
-    /* Same tie-break as the Rust version: a candidate must beat the worst of
-     * the three, so equal counts keep the ID that was seen first, and the scan
-     * runs in ascending ID order. */
-    unsigned long long top_id[3] = {0, 0, 0};
-    unsigned top_count[3] = {0, 0, 0};
+/* Multiply the three most (or least) common IDs.
+ *
+ * Same tie-break as the Rust version: a candidate must strictly beat the worst
+ * of the three, so equal counts keep the ID seen first, and the scan runs in
+ * ascending ID order. On this input there is no tie at either boundary, which is
+ * what makes both answers well-defined at all. */
+static unsigned long long multiply_extremes(const char *bytes, size_t len, int lowest)
+{
+    fill_counts(bytes, len);
+
+    unsigned long long picked_id[3] = {0, 0, 0};
+    unsigned picked_count[3] = {
+        lowest ? UINT_MAX : 0,
+        lowest ? UINT_MAX : 0,
+        lowest ? UINT_MAX : 0,
+    };
 
     for (unsigned i = 0; i <= max_seen; i++) {
         unsigned c = counts[i];
-        if (c == 0 || c <= top_count[2]) {
+        if (c == 0) {
+            continue;
+        }
+        if (lowest ? c >= picked_count[2] : c <= picked_count[2]) {
             continue;
         }
 
-        unsigned slot = c > top_count[0] ? 0 : c > top_count[1] ? 1 : 2;
-        for (unsigned k = 2; k > slot; k--) {
-            top_id[k] = top_id[k - 1];
-            top_count[k] = top_count[k - 1];
+        unsigned slot;
+        if (lowest) {
+            slot = c < picked_count[0] ? 0 : c < picked_count[1] ? 1 : 2;
+        } else {
+            slot = c > picked_count[0] ? 0 : c > picked_count[1] ? 1 : 2;
         }
-        top_id[slot] = i;
-        top_count[slot] = c;
+
+        for (unsigned k = 2; k > slot; k--) {
+            picked_id[k] = picked_id[k - 1];
+            picked_count[k] = picked_count[k - 1];
+        }
+        picked_id[slot] = i;
+        picked_count[slot] = c;
     }
 
     reset_counts();
-    return top_id[0] * top_id[1] * top_id[2];
+    return picked_id[0] * picked_id[1] * picked_id[2];
+}
+
+static void report(const char *bytes, size_t len)
+{
+    printf("day 01  part 1: %llu  part 2: %llu\n",
+           multiply_extremes(bytes, len, 0),
+           multiply_extremes(bytes, len, 1));
+}
+
+static double solve_once_ns(const char *bytes, size_t len, int lowest)
+{
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    unsigned long long answer = multiply_extremes(bytes, len, lowest);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+
+    if (answer == 0) {
+        fputs("impossible answer\n", stderr);
+        exit(1);
+    }
+    return (double)(t1.tv_sec - t0.tv_sec) * 1e9 + (double)(t1.tv_nsec - t0.tv_nsec);
+}
+
+static int check(void)
+{
+    static const char example[] =
+        "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
+    size_t len = sizeof example - 1;
+
+    unsigned long long most = multiply_extremes(example, len, 0);
+    unsigned long long least = multiply_extremes(example, len, 1);
+    unsigned long long want_most = 76ull * 57 * 43;
+    unsigned long long want_least = 45ull * 78 * 55;
+
+    printf("%llu %llu %s\n", most, least,
+           (most == want_most && least == want_least) ? "ok" : "WRONG");
+    return (most == want_most && least == want_least) ? 0 : 1;
 }
 
 int main(int argc, char **argv)
@@ -97,12 +158,7 @@ int main(int argc, char **argv)
     }
 
     if (argc > 1 && strcmp(argv[1], "--check") == 0) {
-        static const char example[] =
-            "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76\n";
-        unsigned long long want = 76ull * 57 * 43;
-        unsigned long long got = multiply_top_three(example, sizeof example - 1);
-        printf("%llu %s\n", got, got == want ? "ok" : "WRONG");
-        return got == want ? 0 : 1;
+        return check();
     }
 
     static char buf[MAX_BYTES];
@@ -120,30 +176,22 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    /* The in-process format, so the algorithm can be compared to Rust's and
+    /* The in-process format, so the algorithm can be compared with Rust's and
      * Python's without a process start-up in the way. */
     if (argc > 1 && strcmp(argv[1], "--bench") == 0) {
-        double best = -1.0;
-        for (int run = 0; run < 200; run++) {
-            struct timespec t0, t1;
-            clock_gettime(CLOCK_MONOTONIC, &t0);
-            unsigned long long answer = multiply_top_three(buf, len);
-            clock_gettime(CLOCK_MONOTONIC, &t1);
-
-            double ns = (double)(t1.tv_sec - t0.tv_sec) * 1e9
-                      + (double)(t1.tv_nsec - t0.tv_nsec);
-            if (best < 0.0 || ns < best) {
-                best = ns;
+        for (int part = 0; part < 2; part++) {
+            double best = -1.0;
+            for (int run = 0; run < 200; run++) {
+                double ns = solve_once_ns(buf, len, part);
+                if (best < 0.0 || ns < best) {
+                    best = ns;
+                }
             }
-            if (answer == 0) {
-                fputs("impossible answer\n", stderr);
-                return 1;
-            }
+            printf("best %.0f ns per solve (part %d)\n", best, part + 1);
         }
-        printf("best %.0f ns per solve\n", best);
         return 0;
     }
 
-    printf("%llu\n", multiply_top_three(buf, len));
+    report(buf, len);
     return 0;
 }

@@ -22,7 +22,7 @@ pub struct Day {
 pub const DAYS: &[Day] = &[Day {
     number: 1,
     part1: day01::part1,
-    part2: None,
+    part2: Some(day01::part2),
 }];
 
 /// Look a day up by number, with an error worth reading.

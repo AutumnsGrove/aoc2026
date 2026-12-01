@@ -51,13 +51,14 @@ when nothing else is happening. Optimising shows up in `best` first.
 
 ## What one run costs, 2026-12-01
 
-Day 1, whole process, best of 20:
+Day 1, both parts, whole process, best of 20 (second recorded run in
+`timings.csv`; the first one was part 1 only and is still in the log):
 
 | Language | Process | Startup (nothing) | Work |
 |---|---:|---:|---:|
-| Rust | 2 383 µs | 2 322 µs | ~60 µs |
-| C | 2 088 µs | 2 013 µs | ~75 µs |
-| Python | 12 892 µs | 11 281 µs | ~1 600 µs |
+| Rust | 2 348 µs | 2 253 µs | ~95 µs |
+| C | 1 962 µs | 1 940 µs | ~22 µs |
+| Python | 12 847 µs | 10 574 µs | ~2 273 µs |
 
 Read the `Work` column, not the `Process` column. Day 1's arithmetic is between
 0.05 ms and 1.6 ms, and every runtime spends one to eleven milliseconds simply
@@ -70,17 +71,23 @@ day 20 the puzzle will be bigger than the runtime. It is a reason to read the
 
 ## In process, input already in memory
 
-Best of 200, the puzzle alone:
+Best of 200, the puzzle alone, per part:
 
-| Language | Solve | How |
-|---|---:|---|
-| Rust | 17.3 µs | parse into a `Vec<u64>`, `sort_unstable`, walk the runs |
-| C | 5.0 µs | parse and count straight into `counts[id]`, one pass, no sort |
-| Python | 157.4 µs | `bytes.split()` + `Counter.most_common(3)` |
+| Language | Part 1 | Part 2 | How |
+|---|---:|---:|---|
+| Rust | 16.5 µs | 16.5 µs | parse into a `Vec<u64>`, `sort_unstable`, walk the runs |
+| C | 4.0 µs | 4.0 µs | parse and count straight into `counts[id]`, one pass, no sort |
+| Python | 153.8 µs | 154.3 µs | `bytes.split()` + `Counter.most_common` |
+
+Both parts are the same frequency table read from opposite ends, so each number
+above is the whole cost of one part — parse included. Under `all` the Rust and C
+versions each pay that twice, once per part: 32.9 µs and 8.0 µs. A shared pass
+would halve both, and is the obvious optimisation if day 1 ever matters to the
+budget. It does not yet.
 
 **These are not a language comparison.** They are three different algorithms:
-Rust sorts, C counts. C is 3.4× faster here because the C version never sorts
-anything, not because C is three times faster than Rust.
+Rust sorts, C counts. C is four times faster here because the C version never
+sorts anything, not because C is four times faster than Rust.
 
 The fix is to write the counting version in Rust and then re-measure, which is a
 one-pass change to `rust/src/days/day01.rs`. It waits until part 2's rule is

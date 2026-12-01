@@ -35,15 +35,15 @@ Day 1, whole process, best of 20 runs (Apple M2):
 
 | Language | Process | of which start-up | of which puzzle |
 |---|---:|---:|---:|
-| Rust | 2 383 µs | 2 322 µs | ~60 µs |
-| C | 2 088 µs | 2 013 µs | ~75 µs |
-| Python | 12 892 µs | 11 281 µs | ~1 600 µs |
+| Rust | 2 348 µs | 2 253 µs | ~95 µs |
+| C | 1 962 µs | 1 940 µs | ~22 µs |
+| Python | 12 847 µs | 10 574 µs | ~2 273 µs |
 
 Python spends eleven milliseconds before it reads the file. That is the argument
 for the rule, in one row.
 
-In process, input already in memory, best of 200: Rust 17.3 µs, C 5.0 µs, Python
-157.4 µs — but those three are **different algorithms**, so they are not a
+In process, input already in memory, best of 200: Rust 16.5 µs, C 4.0 µs, Python
+153.8 µs per part — but those three are **different algorithms**, so they are not a
 language comparison. Read [`results/README.md`](results/README.md) for why, for
 the noise floor, and for the machine these came off.
 
@@ -61,7 +61,7 @@ accepted it.
 
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
-| 1 | Dusty Shed | ✔ | — |
+| 1 | Dusty Shed | ✔ | … |
 
 ## Layout
 

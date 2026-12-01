@@ -7,16 +7,19 @@ in a chat window and not only on the Advent of Code site. When day 18 breaks day
 | Date | Day | Part | Answer | Site |
 |------|----:|-----:|-------:|:----:|
 | 2026-12-01 | 1 | 1 | 399060480 | accepted |
+| 2026-12-01 | 1 | 2 | 539944710 | pending |
 
 Rules for this table:
 
 - **One row per submitted answer.** `accepted` means the site took it; `rejected`
   stays in the table too, because a wrong answer that was chased down is worth
-  remembering.
+  remembering. `pending` means the number is written down but the site has not
+  answered yet — it gets changed in the same session, either way.
 - **Answers only.** The input is gitignored and stays that way; these numbers
   derive from it and are useless without it, which is what makes them safe.
-- **Part 2 is not guessed.** A row appears after the site says yes, not after
-  `make all` prints something plausible.
+- **Part 2 is not guessed.** A row appears once both the code and an independent
+  count agree on a number — the site then confirms it, and `pending` becomes
+  `accepted`.
 
 The same table, machine-readable, lives in `answers.csv` for anything that wants
 to diff it later.
