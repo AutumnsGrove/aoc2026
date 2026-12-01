@@ -9,6 +9,8 @@
 //! the two, the module grows its own `solve` and the registry changes then —
 //! not preemptively, because most days never need it.
 
+pub mod day01;
+
 /// One solved day. `part2` is `None` until the code is written.
 pub struct Day {
     pub number: u8,
@@ -17,7 +19,11 @@ pub struct Day {
 }
 
 /// Every implemented day, in order. Adding a day means adding one line here.
-pub const DAYS: &[Day] = &[];
+pub const DAYS: &[Day] = &[Day {
+    number: 1,
+    part1: day01::part1,
+    part2: None,
+}];
 
 /// Look a day up by number, with an error worth reading.
 pub fn find(number: u8) -> Result<&'static Day, String> {

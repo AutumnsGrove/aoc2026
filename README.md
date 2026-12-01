@@ -32,7 +32,10 @@ from the repository root and reads them from there.
 
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
-| 1 | Dusty Shed | — | — |
+| 1 | Dusty Shed | … | — |
+
+`…` means the code exists here but the answer has not been accepted by the site
+yet. `✔` means the site took it.
 
 Times from `make time` (all solved days in one process):
 
