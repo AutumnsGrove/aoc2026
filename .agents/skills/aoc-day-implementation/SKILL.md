@@ -1,0 +1,189 @@
+---
+name: aoc-day-implementation
+description: >
+  Add or extend an Advent of Code day in this repository across all five
+  implementations (Rust, C, Go, Python, TypeScript), verify they agree, measure
+  them on the one shared clock, record the numbers and the answers, and push.
+  Use when a new day unlocks, when the user says "solve day N", "do day N in
+  <language>", "add a yardstick", "record the numbers", or asks to re-measure a
+  day after a change.
+license: MIT
+metadata:
+  author: autumn
+  version: "1.0.0"
+allowed-tools:
+  - Read
+  - Write
+  - Edit
+  - Bash(make:*)
+  - Bash(git:*)
+  - Bash(gh:*)
+  - Bash(pbpaste:*)
+  - Bash(cargo:*)
+  - Bash(go:*)
+  - Bash(cc:*)
+  - Bash(bun:*)
+  - Bash(python3:*)
+---
+
+# Day implementation across five languages
+
+`~/Documents/Projects/aoc2026` (public: github.com/AutumnsGrove/aoc2026). Rust is
+the project and must keep the promise: **`make time` — every solved day, whole
+process, under 1 second.** C, Go, Python and TypeScript exist as yardsticks, so
+the same puzzle can be read and measured five ways. Read `AGENTS.md` first; it
+wins over this file if they ever disagree.
+
+## Inputs
+
+- `day`: the puzzle number, 1–25.
+- `parts`: the puzzle text. Part 1 is public; part 2 text only appears on the
+  site after part 1 is submitted, so it must come from the user.
+
+## Goal
+
+Both parts answered and accepted by the site, all five implementations printing a
+byte-identical line, every number recorded in `results/`, and the work committed
+and pushed — with the tree clean.
+
+## Non-negotiables
+
+- **Never commit `inputs/*.txt`.** Advent of Code asks repositories not to include
+  inputs. `results/input-checksums.txt` is the only trace.
+- **Never paste the input into the transcript.** It is thousands of tokens of
+  noise. Use the clipboard route in step 1.
+- **No dependencies.** No crate, no npm package, no pip install.
+- **A new day goes into Rust first**, and into a yardstick only when the user asks.
+- **A number without a measurement is a guess** and does not go in a commit
+  message, a README, or a conversation as a claim.
+
+## Steps
+
+### 1. Get the input onto disk without it entering the transcript [human]
+
+Ask the user to copy the puzzle input, then:
+
+```sh
+pbpaste > inputs/dayNN.txt
+make inputs      # writes sha256, line count, byte count to results/input-checksums.txt
+```
+
+Then check the *shape*, never the contents:
+
+```sh
+wc -l -c inputs/day01.txt
+LC_ALL=C grep -c -v '^[0-9]*[[:space:]]*$' inputs/day01.txt   # want 0
+sort -n inputs/day01.txt | uniq -c | awk '{print $1}' | sort -n | uniq -c
+```
+
+The last one is the frequency distribution: it tells you whether the answer is
+well-defined before you write any code. (Day 1, 2026: exactly one ID at the top
+count and two at the second, two at the bottom count and one at the next — which
+is what makes "three most" and "three least" unambiguous. If a boundary were tied,
+the puzzle would be ill-posed and the user needs to know.)
+
+**Success criteria**: `inputs/dayNN.txt` exists, `make inputs` lists it, and
+`git status` shows no change under `inputs/`.
+
+### 2. Solve part 1 in Rust
+
+Create `rust/src/days/dayNN.rs` with `pub fn part1(input: &[u8]) -> u64`, add
+`pub mod dayNN;` and one entry to `DAYS` in `rust/src/days/mod.rs`.
+
+Conventions that have been earning their keep:
+
+- Parse over `&[u8]` with a hand-written state machine. No `split` into `Vec<&str>`,
+  no regex, no `collect` in a solve.
+- Tests live in the same file under `#[cfg(test)] mod tests`; include the puzzle's
+  worked example (`--check` in every other language uses the same numbers).
+- Get the star, commit, *then* tune. An optimisation without a before/after `make
+  bench` pair is a guess.
+
+```sh
+make test          # cargo test plus every yardstick's self-check
+make day N=7       # one day
+make bench         # per part, in process
+```
+
+**Success criteria**: `cargo test` green, `make day N=x` prints a plausible answer,
+and `make bench` reports microseconds rather than milliseconds.
+
+### 3. Verify independently before the user submits
+
+Do not send a number to the site because the program printed it. Re-derive it with
+a different tool, printing only aggregates — counts, products, never the raw IDs:
+
+```sh
+sort -n inputs/day01.txt | uniq -c | sort -rn | head -3 \
+  | awk '{printf "count %d\n", $1; p = (p==0 ? $2+0 : p*($2+0))} END {printf "product %d\n", p}'
+```
+
+**Success criteria**: the independent count produces the same product as Rust. If
+they disagree, the bug is in the Rust version and the site is not the place to find
+out.
+
+### 4. Extend the yardsticks, in this order: C, Go, Python, TypeScript/Bun
+
+Each implementation must:
+
+- print the **same line** as the Rust binary: `day NN  part 1: X  part 2: Y`
+- support `--check` (puzzle example → expects `ok`), `--bench` (best of 200, in
+  process) and `--help`
+- be written the way that language would be written, not as Rust with different
+  punctuation
+
+**Success criteria**: `make test` green — five self-checks and the Rust suite — and
+`make day N=x; make c; make go; make python; make ts` all print identical text.
+
+### 5. Measure, and only then decide whether to optimise
+
+```sh
+make compare   # whole process, best of 20, all five
+make inner     # in process, best of 200, per part
+make results   # appends to results/timings.csv
+```
+
+**Success criteria**: new rows in `results/timings.csv`; if the story changed,
+`results/README.md` updated with the number *and* its caveat in the same commit.
+
+### 6. Record the answer
+
+Add a row to `results/ANSWERS.md` and `results/answers.csv`. `pending` until the
+site accepts, then flip to `accepted`. A rejected answer stays in the table.
+
+**Success criteria**: both answer files carry the day/part, and the status matches
+what the site actually said.
+
+### 7. Commit and push
+
+Conventional commit, straight to `main`, with the *why* in the body and real
+measurements in it.
+
+```sh
+git add -A && git commit -m "feat(dayNN): <what>" && git push origin main
+```
+
+**Success criteria**: `git status` clean, `git log --oneline -1` shows the day,
+push accepted.
+
+## Per-language cheat sheet
+
+| | The idiom that makes it "that language" | The trap |
+|---|---|---|
+| **Rust** | `impl Iterator + '_` for a walk; `sort_unstable`; `Option<fn>` for an unsolved part | Function pointers in `DAYS` must match `fn(&[u8]) -> u64` exactly |
+| **C** | counting array in BSS, `static inline`, `unsigned` everywhere | `printf` placeholders must match the type (`%llu` for `unsigned long long`); clear only the range you used, not 4 MB |
+| **Go** | `slices.Sort`, `bool` flag instead of overloading, `if err != nil` | a byte-range loop with bounds checks costs ~1.3 ns/byte; Go's generic sort is ~2.6× Rust's |
+| **Python** | `Counter(bytes.split())` — let C do the looping | never loop in Python over characters; `most_common()[-3:]` needs the full sort |
+| **TypeScript** | `Map`, spread, numeric sort comparator; run by **Bun** | `.sort()` without a comparator is lexicographic; `??` not `||`; `Map` not `{}` |
+
+## Traps this repository has already paid for
+
+- Node's TypeScript support costs a flat **~21 ms** per run (the transformer load).
+  Node was dropped on 2026-12-02; TypeScript means Bun.
+- Bun 1.3.14 (Zig) vs 1.4.2 (Rust) differ in *module load* (13.5 ms → 4.1 ms), not
+  in JavaScript speed — JavaScriptCore is C++ in both and was not touched.
+- Tie-breaks must be identical in every implementation, or `make test` passes for
+  the wrong reason. Walk ascending by ID and require a candidate to *strictly*
+  beat the worst of the three.
+- Two process measurements subtracted from each other cannot resolve differences
+  under ~100 µs. Use `make inner` for anything that small.

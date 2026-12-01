@@ -143,6 +143,21 @@ puzzle text or your inputs."* So it does not.
   implementation. If that turns out to be the wrong call, it is one constant per
   file to replace.
 
+## Skills in this repository
+
+Two skills live in `.agents/skills/` — the Agent Skills standard location, which pi
+and other compatible tools discover per project:
+
+- **`aoc-day-implementation`** — the whole dance for a new day: input via the
+  clipboard, Rust first, yardsticks after, independent verification, measurement,
+  recording, commit.
+- **`explain-unfamiliar-code`** — how to explain Rust/C/Go/TypeScript syntax to
+  someone who knows basic Python, with the day 1 question bank in its
+  `references/` directory.
+
+They are committed with the code because they are part of how this repository is
+worked on, not personal configuration.
+
 ## Committing
 
 Conventional Commits, one commit per meaningful step — solving a part, a tuning
