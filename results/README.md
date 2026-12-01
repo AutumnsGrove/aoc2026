@@ -10,7 +10,18 @@ and do not prove.
 ```sh
 make results     # append this run to timings.csv
 make compare     # the same three runs, printed instead of recorded
+make inputs      # re-record input checksums after saving a new day
 ```
+
+## The other files here
+
+- `timings.csv` — the measurements, append-only.
+- `ANSWERS.md` — every submitted answer and whether the site took it. An answer
+  should exist in the repository, not only in a scrollback.
+- `answers.csv` — the same rows, for anything that wants to diff them.
+- `input-checksums.txt` — sha256, line count and byte count of each input. The
+  inputs themselves never enter git; this is how a timing is tied to the exact
+  numbers that produced it.
 
 ## The machine
 
