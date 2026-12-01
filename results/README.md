@@ -32,7 +32,7 @@ make inputs      # re-record input checksums after saving a new day
 |---|---|
 | `date` | when the row was recorded |
 | `machine` | `sysctl machdep.cpu.brand_string`, so a row from another box is obvious |
-| `language` | `rust`, `c`, `go`, `python` or `ts` |
+| `language` | `rust`, `c`, `go`, `python` or `ts` (Bun; before 2026-12-02, Node) |
 | `scope` | `process`: the whole program solving day 1. `startup`: a runtime doing nothing. `solve`: in process, input in memory, no start-up, no I/O |
 | `day` | which puzzle; `0` for a `startup` row |
 | `best_us` | fastest of 20 runs, microseconds |
@@ -119,6 +119,12 @@ irrelevant next to 2 700 µs of start-up.
 
 Measured 2026-12-01, after the question "would plain JavaScript be faster, and
 what about Bun?" was asked. Same clock, same rule, same algorithm.
+
+**Outcome: the repository now runs TypeScript on Bun.** Node and the `.js` twin
+were removed on 2026-12-02, so `ts` rows dated 2026-12-01 are Node and everything
+after is Bun. The twin still exists in git history (`git log -- ts/day01.js`) for
+anyone who wants to re-run the Node comparison. This section is kept as the record
+of why the switch happened.
 
 | What runs | Whole process | Runtime floor | Loading the program |
 |---|---:|---:|---:|

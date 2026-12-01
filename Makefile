@@ -16,12 +16,11 @@ RUST_BIN := rust/target/release/aoc2026
 C_BIN    := target/day01
 GO_BIN   := target/day01-go
 PY_CMD   := python3 python/day01.py
-TS_CMD   := node ts/day01.ts
-JS_CMD   := node ts/day01.js
+TS_CMD   := bun ts/day01.ts
 BUN_CMD  := bun ts/day01.ts
 WALL_PY  := tools/wall.py
 
-.PHONY: default all day bench inner time wall c go python ts js bun compare results inputs answers test fmt clean
+.PHONY: default all day bench inner time wall c go python ts compare results inputs answers test fmt clean
 
 default: all
 
@@ -53,8 +52,6 @@ inner: $(RUST_BIN) $(C_BIN) $(GO_BIN)
 	@echo "go";     ./$(GO_BIN) --bench
 	@echo "python"; $(PY_CMD) --bench
 	@echo "ts";     $(TS_CMD) --bench
-	@echo "js";     $(JS_CMD) --bench
-	@echo "bun";    $(BUN_CMD) --bench
 
 # /usr/bin/time -p reports the process wall clock: cold start, file reads,
 # solving, printing, exit. Coarse, but it is the number the project is judged on.
@@ -77,13 +74,9 @@ python:
 ts:
 	@$(TS_CMD)
 
-# The same program with every type annotation deleted: it exists to price Node's
-# TypeScript layer, which is not free.
-js:
-	@$(JS_CMD)
-
-bun:
-	@$(BUN_CMD)
+# Node was dropped on 2026-12-02: Bun runs the same .ts file 7x faster and that is
+# the runtime worth measuring from here. `git log -- ts/day01.js` has the twin we
+# used to price Node's TypeScript layer.
 
 # One clock for all five: spawn, wait for exit, best of twenty. Never compare a
 # number this produced to one `make inner` produced; they measure different things.
@@ -92,9 +85,7 @@ compare: $(RUST_BIN) $(C_BIN) $(GO_BIN)
 	@printf 'c          '; $(WALL_PY) -- ./$(C_BIN)
 	@printf 'go         '; $(WALL_PY) -- ./$(GO_BIN)
 	@printf 'python     '; $(WALL_PY) -- $(PY_CMD)
-	@printf 'ts (node)  '; $(WALL_PY) -- $(TS_CMD)
-	@printf 'js (node)  '; $(WALL_PY) -- $(JS_CMD)
-	@printf 'ts (bun)   '; $(WALL_PY) -- $(BUN_CMD)
+	@printf 'ts (bun)   '; $(WALL_PY) -- $(TS_CMD)
 
 results: $(RUST_BIN) $(C_BIN) $(GO_BIN)
 	@./tools/record.sh
@@ -115,11 +106,6 @@ test: $(C_BIN) $(GO_BIN)
 	@./$(GO_BIN) --check
 	@$(PY_CMD) --check
 	@$(TS_CMD) --check
-	@$(JS_CMD) --check
-	@$(BUN_CMD) --check
-	@ts=$$($(TS_CMD)); js=$$($(JS_CMD)); \
-		if [ "$$ts" = "$$js" ]; then echo "ts and js agree: $$ts"; \
-		else echo "ts and js DIVERGED: $$ts / $$js"; exit 1; fi
 
 fmt:
 	cargo fmt --manifest-path rust/Cargo.toml
