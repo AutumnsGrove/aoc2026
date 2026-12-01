@@ -23,8 +23,13 @@ all 25 days are done, that number must be **under 1 second**. No warm-up runs, n
 over, the change is not finished.
 
 Measured with `/usr/bin/time -p`, so it is the process wall clock, not a number
-the program reports about itself. `aoc2026 all` also prints its own internal
-timing to stderr as a hint while working; that one never decides an argument.
+the program reports about itself. `/usr/bin/time -p` only resolves to 10 ms, so
+for anything under a tenth of a second use `make wall` instead, which repeats the
+run and reports microseconds.
+
+The binary also prints its own `spent` line to stderr while working. That number
+starts after process startup, which costs about 2 ms on its own — fine to ignore
+at the one-second scale, useless for judging a 17 µs solve.
 
 ## Commands
 
@@ -34,6 +39,7 @@ make day N=1    # one day, while solving it
 make bench      # best-of-200 timings per part, plus the whole pipeline
 make test       # cargo test
 make time       # the rule
+make wall       # the rule again, repeated, reported in microseconds
 ```
 
 Underneath these are plain cargo commands; read the `Makefile` when in doubt.
@@ -43,20 +49,20 @@ it from there.
 ## Layout
 
 ```
-src/main.rs      cli, the pipeline (read → solve → format → one write), bench driver
-src/bench.rs     best-of-N timing and duration formatting
-src/input.rs     inputs/dayNN.txt lookup and a legible missing-file error
-src/days/mod.rs  the day registry: number → part1/part2 function pointers
-src/days/dayNN.rs  one day per file
+rust/src/main.rs      cli, the pipeline (read → solve → format → one write), bench driver
+rust/src/bench.rs     best-of-N timing and duration formatting
+rust/src/input.rs     inputs/dayNN.txt lookup and a legible missing-file error
+rust/src/days/mod.rs  the day registry: number → part1/part2 function pointers
+rust/src/days/dayNN.rs  one day per file
 inputs/          dayNN.txt, gitignored; see inputs/README.md
 ```
 
-Adding a day is: write `src/days/dayNN.rs` with `pub fn part1(&[u8]) -> u64`,
+Adding a day is: write `rust/src/days/dayNN.rs` with `pub fn part1(&[u8]) -> u64`,
 add `pub mod dayNN;`, add one entry to `DAYS`.
 
 ## Conventions, and the reasons
 
-- **No dependencies.** `Cargo.toml` has no `[dependencies]` section and should
+- **No dependencies.** `rust/Cargo.toml` has no `[dependencies]` section and should
   keep none. Every crate pulled in is compile time, a supply-chain surface, and a
   layer between the code and the machine. Speed here comes from knowing what the
   code does, not from a fast library.

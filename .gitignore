@@ -1,4 +1,6 @@
+# One gitignore for three languages' build outputs.
 /target
+/rust/target
 .DS_Store
 
 # Puzzle inputs are personal to an Advent of Code account and must never be

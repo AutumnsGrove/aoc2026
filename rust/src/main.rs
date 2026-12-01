@@ -27,6 +27,7 @@ usage:
   aoc2026 all             solve every day and print the answers
   aoc2026 <1..25>         solve one day
   aoc2026 bench [1..25]   time repeated runs, best of N
+  aoc2026 wall [runs]     time the whole process from outside, best of runs
 
 inputs live in inputs/dayNN.txt and are never committed.";
 
@@ -61,6 +62,11 @@ fn run(args: &[&str]) -> Result<(), String> {
             Ok(())
         }
         ["bench"] => bench_days(days::DAYS),
+        ["wall"] => wall(20),
+        ["wall", runs] => wall(
+            runs.parse()
+                .map_err(|_| format!("`{runs}` is not a number of runs"))?,
+        ),
         [day] => {
             let day = days::find(parse_day(day)?)?;
             let started = Instant::now();
@@ -130,8 +136,7 @@ fn report(elapsed: Duration) {
     );
 }
 
-fn bench_days(days: &[days::Day]) -> Result<(), String> {
-    let mut total = std::time::Duration::ZERO;
+fn bench_days(days: &[days::Day]) -> Result<(), String> {    let mut total = std::time::Duration::ZERO;
     let mut out = String::new();
 
     for day in days {
@@ -167,5 +172,15 @@ fn bench_days(days: &[days::Day]) -> Result<(), String> {
     );
 
     print!("{out}");
+    Ok(())
+}
+
+/// The rule, with a clock sharp enough to see it: spawn the real binary `runs`
+/// times and report the fastest and the middle of the pack.
+fn wall(runs: u32) -> Result<(), String> {
+    let (best, median) = bench::wall(runs, &["all"])?;
+    println!("runs    {runs}");
+    println!("best    {:>9}", bench::format(best));
+    println!("median  {:>9}", bench::format(median));
     Ok(())
 }
