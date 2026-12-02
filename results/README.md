@@ -3,13 +3,18 @@
 Every number here came from a command in this repository, on the machine below.
 Nothing is estimated and nothing is remembered from a scrollback.
 
+Yardsticks now exist for **every** day, in all four other languages, because
+reading the same puzzle five ways is the lesson. So this file is about day 1
+(where the runtime questions were asked and answered) and day 2 (where the clock
+was too coarse to see the work).
+
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
 and do not prove.
 
 ```sh
-make results     # append this run to timings.csv
-make compare     # the same five runs, printed instead of recorded
+make results     # append this run to timings.csv, every day, every language
+make compare     # the same runs, printed instead of recorded
 make inner       # in-process timings, all five, no start-up
 make inputs      # re-record input checksums after saving a new day
 ```
@@ -24,7 +29,7 @@ make inputs      # re-record input checksums after saving a new day
 | C | Apple clang 21.0.0, `-std=c11 -O3 -march=native` |
 | Go | go1.27.4, `-trimpath -ldflags='-s -w'` |
 | Python | 3.13.13 (Miniforge), no third-party packages |
-| TypeScript | Node v26.7.0, running `ts/day01.ts` directly (types stripped at parse) |
+| TypeScript | Bun 1.4.2, running `ts/dayNN.ts` directly (transpiler is in the binary) |
 
 ## Columns
 
@@ -33,7 +38,7 @@ make inputs      # re-record input checksums after saving a new day
 | `date` | when the row was recorded |
 | `machine` | `sysctl machdep.cpu.brand_string`, so a row from another box is obvious |
 | `language` | `rust`, `c`, `go`, `python` or `ts` (Bun; before 2026-12-02, Node) |
-| `scope` | `process`: the whole program solving day 1. `startup`: a runtime doing nothing. `solve`: in process, input in memory, no start-up, no I/O |
+| `scope` | `process`: the whole program solving **one** day (`day` says which). `startup`: the same program doing nothing. `solve`: in process, input in memory, no start-up, no I/O |
 | `day` | which puzzle; `0` for a `startup` row |
 | `best_us` | fastest of 20 runs, microseconds |
 | `median_us` | middle of 20 runs, microseconds |
@@ -42,27 +47,32 @@ make inputs      # re-record input checksums after saving a new day
 interruption, the best is what the code costs when nothing else is happening.
 Optimising shows up in `best` first.
 
-## What one run costs, day 1, both parts
+## What one run costs, day 1 and day 2
 
-Best of 20, whole process:
+Best of 20, whole process, one day per row, 2026-12-02:
 
-| Language | Process | Start-up | Work |
+| Language | Day 1 | Day 2 | Start-up |
 |---|---:|---:|---:|
-| C | 2 303 µs | 2 212 µs | ~91 µs |
-| Rust | 2 741 µs | 2 608 µs | ~132 µs |
-| Go | 3 086 µs | 2 714 µs | ~371 µs |
-| Python | 15 000 µs | 12 287 µs | ~2 713 µs |
-| TypeScript (Node) | 64 662 µs | 31 852 µs | ~32 810 µs |
+| C | 1 918.5 µs | 1 960.3 µs | 2 029.7 µs |
+| Rust | 2 296.6 µs | 2 270.7 µs | 2 401.6 µs |
+| Go | 2 948.8 µs | 2 686.8 µs | 2 683.5 µs |
+| TypeScript (Bun) | 8 327.3 µs | 8 194.2 µs | 3 987.1 µs |
+| Python | 13 395.0 µs | 11 845.7 µs | 10 584.4 µs |
 
-Read the `Work` column with its own caveat, in the next section. Read the `Process`
-column as: every runtime spends one to thirty-one milliseconds arriving, and day
-1's arithmetic is not in that league.
+Read this table for the runtimes, not the puzzles:
 
-**The `Work` subtraction is only trustworthy at the top of this table.** It is the
-difference between two measurements of a 2–3 millisecond number, so anything under
-about 100 µs in that column is noise wearing a number. C at ~91 µs and Rust at
-~132 µs are not distinguishable; Go at ~371 µs is a real difference, and Python's
-and Node's are enormous.
+- **A single-day process number is start-up to within its own noise.** Rust day 1
+  and Rust `--help` differ by 105 µs here, and the two day columns differ by
+  26 µs — the day with a sort and a `Vec<u64>` is *not* measurably slower than the
+  day with one table walk. It cannot be: day 1 is 17 µs of work and day 2 is
+  0.5 µs, inside 2 300 µs of arriving.
+- **Nothing here is a comparison of languages' arithmetic.** For that, the next
+  section, which takes start-up out.
+- Rows for one day only, so `day` in the CSV means what it says. Earlier runs
+  recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
+  from 2026-12-02 on is one day per process.
+
+Note that `make compare` has no averaging across days: five processes, per day.
 
 ### Node pays twice for arriving
 
@@ -82,22 +92,30 @@ puzzle is 0.6 % of it.
 
 ## In process, input already in memory
 
-Best of 200, the puzzle alone, each part doing its own parse:
+Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
+pass over the bytes.
 
-| Language | Part 1 | Part 2 | How the frequency table is built |
-|---|---:|---:|---|
-| C | 4.0 µs | 5.0 µs | count straight into `counts[id]`, one pass, no sort |
-| Rust | 17.0 µs | 17.0 µs | `Vec<u64>`, `sort_unstable`, walk the runs |
-| Go | 44.4 µs | 38.0 µs | `[]int`, `slices.Sort`, walk the runs |
-| Python | 158.4 µs | 164.2 µs | `bytes.split()` + `Counter` |
-| TypeScript | 190.4 µs | 189.1 µs | `Map`, then sort the entries |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 |
+|---|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs |
+| Rust | 16.5 µs | 16.5 µs | 0.50 µs |
+| Go | 44.0 µs | 30.0 µs | 0.54 µs |
+| TypeScript (Bun) | 91.9 µs | 88.1 µs | 13.6 µs |
+| Python | 151.5 µs | 150.7 µs | 42.8 µs |
 
-**Only C uses a different algorithm**, and it is the fastest row because of it. Rust,
-Go, Python and TypeScript all sort. So the C number is not a language result, and
-it is the standing reminder that the cheapest optimisation here is the data
-structure, not the compiler. Giving C's counting array to any of the others is a
-change of roughly fifteen lines, and results/README.md has no reason to guess what
-it would do.
+**Only day 1's C row uses a different algorithm** — a counting array instead of a
+sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
+sort on day 1. So that C number is not a language result, and it is the standing
+reminder that the cheapest optimisation is the data structure, not the compiler.
+
+Day 2 is the same table walk in all five, so the column is a fairer comparison,
+and it says something different: **C is 1.5× Rust here (0.34 against 0.50 µs), and
+Go ties Rust at 0.54 µs.** 947 bytes, two table loads each, no parsing to speak of.
+The gap between C and Rust is 160 ns of codegen that was not chased down; a `& 7`
+mask on the table indices to let LLVM drop the bounds checks changed nothing when
+it was measured (541 ns against 500 ns, both inside the noise). It is recorded as
+an observation, not an explanation — and at half a microsecond, it cannot matter
+to a one-second budget either way.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 
@@ -114,6 +132,20 @@ sort ~15 µs for the same 2 007 integers. Go pays for bounds checks in a byte lo
 that LLVM turns into something leaner in Rust, and for `slices.Sort` being generic
 over a dictionary rather than specialised for `int`. Both are real, both are
 irrelevant next to 2 700 µs of start-up.
+
+### The C bench measures a batch, and the reason is the clock
+
+`clock_gettime(CLOCK_MONOTONIC)` on this macOS ticks in **whole microseconds**:
+100 000 back-to-back pairs read a min non-zero delta of 1 000 ns and 96 676 zeros.
+Day 2 is one solve per 340 ns, so timing a single solve reads 0 ns more often than
+not, and the first version of `c/day02.c --bench` reported `best 0 ns per solve` —
+the best of two hundred measurements, all of them the clock refusing to see the
+work. It now times a batch of 200 solves per measurement and divides.
+
+Rust's `Instant` and Go's `time.Now` read the same `mach_absolute_time` without the
+rounding, so their numbers need no batching to be meaningful at this size. That is
+why the C row is a batch and the others are not — different resolution, not a
+different measurement.
 
 ## Runtime study: Node, Bun, and the price of `.ts`
 
@@ -184,13 +216,18 @@ faster at getting out of bed.
 ## What the numbers say
 
 - **Start-up is the whole story at this puzzle size.** Until a day's work reaches
-  milliseconds, a whole-process number measures the runtime, not the code.
-- **The same trick beats a better language.** C wins by not sorting. That is what
-  a speed budget is for.
-- **Python's floor is 12 ms and Node's is 32 ms.** They get one process for all 25
-  days, so those floors are paid once — the budget is 1 000 ms, so neither is
-  disqualified. They are simply starting 30 ms behind.
-- **Go's floor is close to C's and Rust's** (2.7 ms against 2.2 and 2.6), which is
+  milliseconds, a whole-process number measures the runtime, not the code. Two
+  days in, the whole process is still 1.7–2.4 ms for the compiled languages.
+- **The same trick beats a better language.** On day 1 C wins by not sorting. That
+  is what a speed budget is for.
+- **A clock coarser than the puzzle is worse than no clock.** Day 2 is 340 ns in
+  C and the C bench reported 0 ns until it timed a batch: `CLOCK_MONOTONIC` here
+  ticks in whole microseconds. A benchmark that can round your work to nothing is
+  a benchmark that will.
+- **Python's floor is 12 ms and Bun's is 4 ms.** Each gets one process for all 25
+  days, so the floor is paid once — the budget is 1 000 ms, so neither is
+  disqualified. They simply start 4 to 13 ms behind.
+- **Go's floor is close to C's and Rust's** (2.7 ms against 2.0 and 2.4), which is
   the least intuitive result in the table: a garbage-collected runtime with a
   scheduler starts as fast as a C binary.
 
