@@ -8,4 +8,5 @@
 #   make inputs    re-records this file from whatever is in inputs/
 #
 # sha256                                                           file       lines  bytes  recorded
-  d0ed0ad889500399d616a0d291ece1a79dd45478650dbdcc2f7f902950c4c675 day01.txt   2007   8028  2026-12-01
+  d0ed0ad889500399d616a0d291ece1a79dd45478650dbdcc2f7f902950c4c675 day01.txt   2007   8028  2026-12-02
+  b72ffaee1d14968514e3e1096c56d3ea887e059b82d0d2502ed3f450c8591693 day02.txt      1    948  2026-12-02

@@ -10,6 +10,7 @@
 //! not preemptively, because most days never need it.
 
 pub mod day01;
+pub mod day02;
 
 /// One solved day. `part2` is `None` until the code is written.
 pub struct Day {
@@ -19,11 +20,18 @@ pub struct Day {
 }
 
 /// Every implemented day, in order. Adding a day means adding one line here.
-pub const DAYS: &[Day] = &[Day {
-    number: 1,
-    part1: day01::part1,
-    part2: Some(day01::part2),
-}];
+pub const DAYS: &[Day] = &[
+    Day {
+        number: 1,
+        part1: day01::part1,
+        part2: Some(day01::part2),
+    },
+    Day {
+        number: 2,
+        part1: day02::part1,
+        part2: None,
+    },
+];
 
 /// Look a day up by number, with an error worth reading.
 pub fn find(number: u8) -> Result<&'static Day, String> {
