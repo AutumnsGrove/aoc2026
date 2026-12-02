@@ -1,4 +1,4 @@
-// Day 1 in TypeScript, run by Node itself.
+// Day 1 in TypeScript, run by Bun.
 //
 // Same rule as the other four implementations: the whole process, reading
 // inputs/day01.txt from the repository root, printing the same line as they do.
@@ -7,11 +7,12 @@
 //
 // What is worth knowing here, and is different from the other languages:
 //
-//   - The types are erased before the program runs. Node 26 strips type
-//     annotations as it parses (no tsc, no build step), so `Map<number, number>`
-//     costs nothing at run time and catches nothing either. Types are a check
-//     you run, not a cost you pay — and this file is not being checked at all
-//     unless `tsc --noEmit` is in the loop, which it currently is not.
+//   - The types are erased before the program runs. Bun transpiles the file on
+//     the way in (no tsc, no build step, and no Node-style ~21 ms transformer
+//     tax), so `Map<number, number>` costs nothing at run time and catches
+//     nothing either. Types are a check you run, not a cost you pay — and this
+//     file is not being checked at all unless `tsc --noEmit` is in the loop,
+//     which it currently is not.
 //   - `Map`, not an object. `{}` with numeric keys turns them into strings and
 //     inherits Object.prototype, so `counts[toString]` is a live landmine. Map
 //     keys are real numbers, lookups are hash lookups, and iteration order is
@@ -23,7 +24,7 @@
 //     undefined, so a count of 0 stays 0. With `|` a zero count would be
 //     replaced by the fallback — the kind of bug that hides for weeks.
 //
-// Run: node ts/day01.ts      (or: make ts)
+// Run: bun ts/day01.ts       (or: make ts)
 
 import { readFileSync } from "node:fs";
 

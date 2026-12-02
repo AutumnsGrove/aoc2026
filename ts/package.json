@@ -1,6 +1,6 @@
 {
-  "name": "aoc2026-day01",
+  "name": "aoc2026-ts",
   "private": true,
   "type": "module",
-  "description": "Tells Node this file is ESM up front, instead of making it re-parse the source after discovering import syntax. That re-parse happens inside the process we time, so it is not free."
+  "description": "Tells the runtime these .ts files are ESM up front, instead of making it re-parse the source after discovering import syntax. That re-parse happens inside the process we time, so it is not free."
 }

@@ -53,7 +53,13 @@ and pushed — with the tree clean.
 - **Never paste the input into the transcript.** It is thousands of tokens of
   noise. Use the clipboard route in step 1.
 - **No dependencies.** No crate, no npm package, no pip install.
-- **A new day goes into Rust first**, and into a yardstick only when the user asks.
+- **A new day is not finished until all five agree.** `make test` runs every
+  self-check for every day; `make c && make go && make python && make ts && make
+  day N=x` must print one identical line per day.
+- **Every day goes into all five languages, the same day.** Rust first because it
+  owns the promise, then C, Go, Python and TypeScript, all printing the same line.
+  This is not a request-based extra; the five-way comparison is the point of the
+  repository.
 - **A number without a measurement is a guess** and does not go in a commit
   message, a README, or a conversation as a claim.
 
@@ -122,7 +128,15 @@ sort -n inputs/day01.txt | uniq -c | sort -rn | head -3 \
 they disagree, the bug is in the Rust version and the site is not the place to find
 out.
 
-### 4. Extend the yardsticks, in this order: C, Go, Python, TypeScript/Bun
+### 4. The other four languages, in this order: C, Go, Python, TypeScript/Bun
+
+One file per day per language — `c/dayNN.c`, `go/dayNN/main.go`, `python/dayNN.py`,
+`ts/dayNN.ts`. Nothing else needs touching: the `Makefile` has one pattern rule per
+language and picks a new day up from `YDAYS` at the top (add the number there).
+`make c N=2` runs one day in one language; `make c` runs them all.
+
+Go keeps one package per day inside one module, so each day has its own `main` and
+`make go` builds `go/dayNN` into `target/go/dayNN`.
 
 Each implementation must:
 
@@ -187,3 +201,11 @@ push accepted.
   beat the worst of the three.
 - Two process measurements subtracted from each other cannot resolve differences
   under ~100 µs. Use `make inner` for anything that small.
+- **`clock_gettime(CLOCK_MONOTONIC)` on macOS ticks in whole microseconds**, so a
+  single timed solve under ~1 µs reads 0 ns and "best of 200" reports 0. The C
+  bench times a batch of solves per measurement and divides (`c/day02.c`); a C
+  `--bench` that prints 0 ns is this, not a fast program. Rust's `Instant` and
+  Go's `time.Now` are not rounded, which is why only the C bench batches.
+- A C bench function that only *reads* globals will be hoisted out of the timing
+  loop by clang. Write the result to a `volatile` sink or the measurement is of
+  nothing — `c/day02.c` says so at the line.

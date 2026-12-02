@@ -49,13 +49,15 @@ Rules that keep the comparison from lying:
   process from outside. Never compare a number from `make bench`/`make inner` (in
   process) to one from `make compare` (whole process); they measure different
   things, and the difference is milliseconds.
-- A faster *algorithm* is not a faster *language*. Only `c/day01.c` counts instead
-  of sorting, so its row wins on data structure. Say so in the same breath as the
-  number, every time.
+- A faster *algorithm* is not a faster *language*. On day 1 only
+  `c/day01.c` counts instead of sorting, so its row wins on data structure. Say so
+  in the same breath as the number, every time.
 - Write each implementation the way that language would be written, not as Rust
   with different punctuation. Idioms are the lesson.
-- Yardsticks start at day 1 and grow only on request. Do not solve day 12 in Go
-  because it is 3 µs faster; Rust is the point.
+- **Every day gets all five implementations, the same day.** Not on request, and
+  not Rust-first-then-maybe: a day is finished when C, Go, Python and TypeScript
+  print the same line as Rust. The comparison is the point; a gap in it is a
+  puzzle that can no longer be read five ways.
 
 ## Commands
 
@@ -67,10 +69,10 @@ make inner      # the same for all five languages, one line each
 make test       # cargo test, plus every language's self-check
 make time       # the rule
 make wall       # the rule again, repeated, reported in microseconds
-make c          # day 1 in C
-make go         # day 1 in Go
-make python     # day 1 in Python
-make ts         # day 1 in TypeScript, run by Node
+make c          # every yardstick day, in C
+make c N=2      # day 2 only in C; go/python/ts take N= the same way
+make python     # every yardstick day, in Python
+make ts         # every yardstick day in TypeScript, run by Bun
 make compare    # all five, on the same clock
 make results    # append a measurement run to results/timings.csv
 make inputs     # record the inputs' checksums, never the inputs
@@ -88,10 +90,10 @@ rust/src/bench.rs     best-of-N timing and duration formatting
 rust/src/input.rs     inputs/dayNN.txt lookup and a legible missing-file error
 rust/src/days/mod.rs  the day registry: number → part1/part2 function pointers
 rust/src/days/dayNN.rs  one day per file
-c/day01.c             yardstick: day 1 in C, counting array
-go/day01.go           yardstick: day 1 in Go, slices.Sort
-python/day01.py       yardstick: day 1 in Python, Counter
-ts/day01.ts           yardstick: day 1 in TypeScript, run by Bun directly
+c/dayNN.c             yardstick: one file per day in C
+go/dayNN/main.go      yardstick: one Go package per day, all in the one module
+python/dayNN.py       yardstick: one file per day in Python
+ts/dayNN.ts           yardstick: one file per day in TypeScript, run by Bun
 tools/wall.py         the one clock every recorded number comes from
 tools/record.sh       appends a run to results/timings.csv
 results/              timings.csv, ANSWERS.md, and the README explaining both
@@ -99,7 +101,10 @@ inputs/               dayNN.txt, gitignored; see inputs/README.md
 ```
 
 Adding a day is: write `rust/src/days/dayNN.rs` with `pub fn part1(&[u8]) -> u64`,
-add `pub mod dayNN;`, add one entry to `DAYS`.
+add `pub mod dayNN;`, add one entry to `DAYS` — then the same day in the four
+other languages, and its number to `YDAYS` at the top of the `Makefile`. No new
+make targets: `make c`, `make test`, `make inner`, `make compare` and `make
+results` all pick the new day up.
 
 ## Conventions, and the reasons
 
