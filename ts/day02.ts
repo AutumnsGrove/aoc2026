@@ -45,12 +45,17 @@ const DIST = [
   [1, 2, 3, 4, 5, 6],
 ] as const;
 
-// The four worked examples from the puzzle text.
-const EXAMPLES: ReadonlyArray<[string, number]> = [
-  ["roygbv", 11],
-  ["vbgyor", 30],
-  ["vvvvvv", 35],
-  ["obbvb", 16],
+// The worked examples from the puzzle text: program, distance as given, distance
+// after rearranging.
+const EXAMPLES: ReadonlyArray<[string, number, number]> = [
+  ["roygbv", 11, 31],
+  ["vbgyor", 30, 31],
+  ["vvvvvv", 35, 35],
+  ["obbvb", 16, 25],
+  ["rybryb", 16, 32],
+  ["vrvbvg", 21, 33],
+  ["groovyyoyo", 37, 55],
+  ["roygbvroygbvroygbv", 23, 103],
 ];
 
 // The robot starts on red, so the colour index starts at 0 and there is no
@@ -71,14 +76,61 @@ function totalDistance(program: Uint8Array): number {
   return total;
 }
 
+// How many of each colour the program contains.
+function countColours(program: Uint8Array): Uint32Array {
+  const counts = new Uint32Array(6);
+
+  for (const byte of program) {
+    const colour = COLOUR[byte];
+    if (colour !== NOT_A_COLOUR) {
+      counts[colour] += 1;
+    }
+  }
+
+  return counts;
+}
+
+// Spend every letter, always taking the colour that moves furthest: from colour
+// `at` that is `at` itself (6), then `at-1` (5), then `at-2` (4), so the search
+// walks backwards over six counters and stops at the first that is not zero.
+function rearrangedDistance(program: Uint8Array): number {
+  const counts = countColours(program);
+  // The number of letters, not the number of bytes: the file ends with a newline
+  // that is not a colour, and a hop too many would spin forever looking for one.
+  const letters = counts.reduce((sum, count) => sum + count, 0);
+  let at = 0;
+  let total = 0;
+
+  for (let hop = 0; hop < letters; hop++) {
+    for (let step = 0; ; step++) {
+      const to = (at - step + 6) % 6;
+      if (counts[to] > 0) {
+        counts[to] -= 1;
+        total += DIST[at][to];
+        at = to;
+        break;
+      }
+    }
+  }
+
+  return total;
+}
+
 function report(program: Uint8Array): void {
-  console.log(`day 02  part 1: ${totalDistance(program)}  part 2: —`);
+  console.log(
+    `day 02  part 1: ${totalDistance(program)}  part 2: ${rearrangedDistance(program)}`,
+  );
 }
 
 function check(): number {
-  const problems = EXAMPLES.flatMap(([text, want]) => {
-    const got = totalDistance(Buffer.from(text, "ascii"));
-    return got === want ? [] : [`${text} -> ${got} (want ${want})`];
+  const problems = EXAMPLES.flatMap(([text, wantGiven, wantRearranged]) => {
+    const program = Buffer.from(text, "ascii");
+    const given = totalDistance(program);
+    const rearranged = rearrangedDistance(program);
+
+    return given === wantGiven && rearranged === wantRearranged
+      ? []
+      : [`${text} -> ${given}/${rearranged} (want ${wantGiven}/${wantRearranged})`];
   });
 
   console.log(problems.length ? problems.join("\n") : "ok");
@@ -86,16 +138,21 @@ function check(): number {
 }
 
 function bench(program: Uint8Array): void {
-  let best = Number.POSITIVE_INFINITY;
+  for (const [name, solve] of [
+    ["part 1", totalDistance],
+    ["part 2", rearrangedDistance],
+  ] as const) {
+    let best = Number.POSITIVE_INFINITY;
 
-  for (let run = 0; run < 200; run++) {
-    const started = process.hrtime.bigint();
-    totalDistance(program);
-    const elapsed = Number(process.hrtime.bigint() - started);
-    best = Math.min(best, elapsed);
+    for (let run = 0; run < 200; run++) {
+      const started = process.hrtime.bigint();
+      solve(program);
+      const elapsed = Number(process.hrtime.bigint() - started);
+      best = Math.min(best, elapsed);
+    }
+
+    console.log(`best ${best} ns per solve (${name})`);
   }
-
-  console.log(`best ${best} ns per solve (part 1)`);
 }
 
 function main(argv: string[]): number {

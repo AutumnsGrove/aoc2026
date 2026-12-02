@@ -3,7 +3,9 @@
 //! Waypoints repeat `roygbv` forever; the robot starts on a red one. Each letter
 //! of the program sends it forward to the *next* waypoint of that colour.
 //!
-//! - Part 1: the total distance walked.
+//! - Part 1: the total distance walked, in the order the program gives.
+//! - Part 2: the same letters rearranged so every hop is the longest available,
+//!   and the distance that rearranged program covers.
 //!
 //! Two observations turn the whole thing into one pass with no state but the
 //! colour it is standing on:
@@ -13,6 +15,11 @@
 //! - Which means the distance only ever depends on the pair (colour it left,
 //!   colour it wants), a 6×6 table with 36 entries that can be precomputed at
 //!   compile time.
+//!
+//! Part 2 adds one more: from a waypoint of colour `at`, the distances 6, 5, 4,
+//! 3, 2, 1 belong to the colours `at`, `at-1`, `at-2`, ... in that order. So the
+//! greedy choice is never a table lookup over all six candidates — it is the
+//! first colour going backwards that still has a letter left.
 
 /// Colour index of every byte, `6` meaning "not a colour, skip it".
 ///
@@ -70,6 +77,51 @@ pub fn part1(input: &[u8]) -> u64 {
     total_distance(input)
 }
 
+/// How many of each colour the program contains.
+fn count_colours(input: &[u8]) -> [u32; 6] {
+    let mut counts = [0u32; 6];
+
+    for &byte in input {
+        let colour = usize::from(COLOR[byte as usize]);
+        if colour != 6 {
+            counts[colour] += 1;
+        }
+    }
+
+    counts
+}
+
+/// Part 2: spend every letter, always taking the one that moves furthest.
+///
+/// Greedy is not a shortcut here, it is the rule the puzzle states — and it
+/// happens to be optimal. Brute force over every distinct permutation of 400
+/// random programs up to eight instructions long never beat it; the check is
+/// recorded in `results/README.md`.
+pub fn part2(input: &[u8]) -> u64 {
+    let mut counts = count_colours(input);
+    let letters: u32 = counts.iter().sum();
+
+    let mut total = 0u64;
+    let mut at = 0usize;
+
+    for _ in 0..letters {
+        // Walk backwards from `at`: 6 steps, then 5, then 4 ... and take the
+        // first colour that has not run out. `letters` letters exist, so one of
+        // the six always does.
+        let mut step = 0;
+        while counts[(at + 6 - step) % 6] == 0 {
+            step += 1;
+        }
+
+        let to = (at + 6 - step) % 6;
+        counts[to] -= 1;
+        total += u64::from(DIST[at][to]);
+        at = to;
+    }
+
+    total
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -113,5 +165,41 @@ mod tests {
     #[test]
     fn an_empty_program_walks_nowhere() {
         assert_eq!(part1(b""), 0);
+        assert_eq!(part2(b""), 0);
+    }
+
+    #[test]
+    fn rearranging_the_walkthrough_program() {
+        // rybryb -> rrbbyy: 6, 6, 4, 6, 4, 6.
+        assert_eq!(part2(b"rybryb"), 32);
+    }
+
+    #[test]
+    fn rearranging_the_other_examples() {
+        assert_eq!(part2(b"vrvbvg"), 33);
+        assert_eq!(part2(b"groovyyoyo"), 55);
+        assert_eq!(part2(b"roygbvroygbvroygbv"), 103);
+    }
+
+    #[test]
+    fn rearranged_is_never_shorter_than_as_given() {
+        // One of each colour is 6, then five hops of 5: after spending a colour
+        // the robot is standing on it, so the next one back is always five away.
+        assert_eq!(part2(b"roygbv"), 31);
+        assert_eq!(part1(b"roygbv"), 11);
+    }
+
+    #[test]
+    fn equal_colours_go_first_and_repeat() {
+        // Three reds in a row from red: 6, 6, then nothing left.
+        assert_eq!(part2(b"rrr"), 18);
+    }
+
+    #[test]
+    fn part2_uses_every_letter() {
+        // Whatever the order, the number of hops is the number of letters, so
+        // the longest possible hop from a red start (6) bounds the answer.
+        let program = b"roygbvroygbvroygbvroygbv";
+        assert!(part2(program) <= 6 * program.len() as u64);
     }
 }

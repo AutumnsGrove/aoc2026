@@ -136,7 +136,8 @@ fn report(elapsed: Duration) {
     );
 }
 
-fn bench_days(days: &[days::Day]) -> Result<(), String> {    let mut total = std::time::Duration::ZERO;
+fn bench_days(days: &[days::Day]) -> Result<(), String> {
+    let mut total = std::time::Duration::ZERO;
     let mut out = String::new();
 
     for day in days {
@@ -162,7 +163,9 @@ fn bench_days(days: &[days::Day]) -> Result<(), String> {    let mut total = std
         }
     }
 
-    let (pipeline, _) = bench::best(BENCH_ITERS, || run_pipeline(days).map(|s| s.len()).unwrap_or(0));
+    let (pipeline, _) = bench::best(BENCH_ITERS, || {
+        run_pipeline(days).map(|s| s.len()).unwrap_or(0)
+    });
 
     let _ = writeln!(out, "sum of bests   {:>9}", bench::format(total));
     let _ = writeln!(

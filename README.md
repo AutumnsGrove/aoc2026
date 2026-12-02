@@ -38,31 +38,30 @@ Every day, whole process, best of 20 runs (Apple M2, 2026-12-02):
 
 | Language | Day 1 | Day 2 | Start-up |
 |---|---:|---:|---:|
-| C | 1 918 µs | 1 960 µs | 2 030 µs |
-| Rust | 2 297 µs | 2 271 µs | 2 402 µs |
-| Go | 2 949 µs | 2 687 µs | 2 684 µs |
-| TypeScript (Bun) | 8 327 µs | 8 194 µs | 3 987 µs |
-| Python | 13 395 µs | 11 846 µs | 10 584 µs |
+| C | 1 966 µs | 1 881 µs | 1 842 µs |
+| Rust | 2 392 µs | 2 152 µs | 2 189 µs |
+| Go | 2 870 µs | 2 728 µs | 2 650 µs |
+| TypeScript (Bun) | 8 721 µs | 8 780 µs | 4 008 µs |
+| Python | 13 022 µs | 11 558 µs | 10 621 µs |
 
 Read that table for the runtimes, not the puzzles. Every one of them spends more
 milliseconds arriving than day 1 and day 2 together spend solving, and the two
 day columns disagree by less than the machine's noise — a process number cannot
 tell the two puzzles apart. Start-up is `--help`, the same program doing nothing.
 
-In process, input already in memory, best of 200, per part (day 2 has no part 2
-yet):
+In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 |
-|---|---:|---:|
-| C | 4.0 µs | 0.34 µs |
-| Rust | 16.5 µs | 0.50 µs |
-| Go | 44.0 µs | 0.54 µs |
-| TypeScript (Bun) | 91.9 µs | 13.6 µs |
-| Python | 151.5 µs | 42.8 µs |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 |
+|---|---:|---:|---:|
+| C | 4.0 µs | 0.36 µs | 3.45 µs |
+| Rust | 17.5 µs | 0.54 µs | 3.71 µs |
+| Go | 44.0 µs | 0.79 µs | 5.38 µs |
+| TypeScript (Bun) | 91.9 µs | 13.6 µs | 16.4 µs |
+| Python | 151.5 µs | 42.5 µs | 148.6 µs |
 
 **Only day 1's C row uses a different algorithm** (counting array, no sort), so
-its lead there is a data structure, not a compiler. Day 2 is the same table walk
-in all five.
+its lead there is a data structure, not a compiler. Day 2 is the same two walks in
+all five.
 
 TypeScript here runs on **Bun**, which takes a `.ts` file end to end in ~4 ms —
 less than Node needed to start and do nothing (30.8 ms). We measured that: on

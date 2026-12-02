@@ -145,7 +145,7 @@ func check() int {
 
 func bench(raw []byte) {
 	for _, part := range []struct {
-		name string
+		name  string
 		solve func([]byte) int
 	}{{"part 1", part1}, {"part 2", part2}} {
 		best := time.Duration(0)

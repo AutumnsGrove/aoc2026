@@ -53,19 +53,19 @@ Best of 20, whole process, one day per row, 2026-12-02:
 
 | Language | Day 1 | Day 2 | Start-up |
 |---|---:|---:|---:|
-| C | 1 918.5 µs | 1 960.3 µs | 2 029.7 µs |
-| Rust | 2 296.6 µs | 2 270.7 µs | 2 401.6 µs |
-| Go | 2 948.8 µs | 2 686.8 µs | 2 683.5 µs |
-| TypeScript (Bun) | 8 327.3 µs | 8 194.2 µs | 3 987.1 µs |
-| Python | 13 395.0 µs | 11 845.7 µs | 10 584.4 µs |
+| C | 1 965.9 µs | 1 880.7 µs | 1 841.7 µs |
+| Rust | 2 392.2 µs | 2 151.7 µs | 2 189.2 µs |
+| Go | 2 870.1 µs | 2 727.5 µs | 2 650.2 µs |
+| TypeScript (Bun) | 8 721.0 µs | 8 780.4 µs | 4 007.5 µs |
+| Python | 13 021.8 µs | 11 557.6 µs | 10 620.5 µs |
 
 Read this table for the runtimes, not the puzzles:
 
 - **A single-day process number is start-up to within its own noise.** Rust day 1
-  and Rust `--help` differ by 105 µs here, and the two day columns differ by
-  26 µs — the day with a sort and a `Vec<u64>` is *not* measurably slower than the
-  day with one table walk. It cannot be: day 1 is 17 µs of work and day 2 is
-  0.5 µs, inside 2 300 µs of arriving.
+  and Rust `--help` are 200 µs apart while the two day columns are 240 µs apart in
+  the other direction — the day with a sort and a `Vec<u64>` is *not* measurably
+  slower than the day with two table walks. It cannot be: day 1 is 33 µs of work,
+  day 2 is 4.3 µs, inside 2 200 µs of arriving.
 - **Nothing here is a comparison of languages' arithmetic.** For that, the next
   section, which takes start-up out.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
@@ -95,27 +95,40 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 |
-|---|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs |
-| Rust | 16.5 µs | 16.5 µs | 0.50 µs |
-| Go | 44.0 µs | 30.0 µs | 0.54 µs |
-| TypeScript (Bun) | 91.9 µs | 88.1 µs | 13.6 µs |
-| Python | 151.5 µs | 150.7 µs | 42.8 µs |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 |
+|---|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.36 µs | 3.45 µs |
+| Rust | 17.5 µs | 16.5 µs | 0.54 µs | 3.71 µs |
+| Go | 44.0 µs | 30.0 µs | 0.79 µs | 5.38 µs |
+| TypeScript (Bun) | 91.9 µs | 88.1 µs | 13.6 µs | 16.4 µs |
+| Python | 151.5 µs | 150.7 µs | 42.5 µs | 148.6 µs |
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
 sort on day 1. So that C number is not a language result, and it is the standing
 reminder that the cheapest optimisation is the data structure, not the compiler.
 
-Day 2 is the same table walk in all five, so the column is a fairer comparison,
-and it says something different: **C is 1.5× Rust here (0.34 against 0.50 µs), and
-Go ties Rust at 0.54 µs.** 947 bytes, two table loads each, no parsing to speak of.
-The gap between C and Rust is 160 ns of codegen that was not chased down; a `& 7`
-mask on the table indices to let LLVM drop the bounds checks changed nothing when
-it was measured (541 ns against 500 ns, both inside the noise). It is recorded as
-an observation, not an explanation — and at half a microsecond, it cannot matter
-to a one-second budget either way.
+Day 2 is the same two walks in all five, so those columns are a fairer comparison,
+and they say something different: **C is 1.5× Rust on part 1 (0.36 against
+0.54 µs), and Go is within 50 % of Rust at 0.79 µs.** 947 bytes, two table loads
+each, no parsing to speak of. The gap between C and Rust is 180 ns of codegen that
+was not chased down; a `& 7` mask on the table indices to let LLVM drop the bounds
+checks changed nothing when it was measured (541 ns against 500 ns, both inside the
+noise). It is recorded as an observation, not an explanation — and at half a
+microsecond, it cannot matter to a one-second budget either way.
+
+**Part 2 costs about six times part 1 in every compiled language** (3.45 µs in C
+against 0.36) and Rust at 3.71 µs is again within noise of C. The work is
+different: a counting pass, then 947 hops of a *data-dependent* backwards scan over
+six counters. A branch that depends on the input data is what a CPU cannot predict,
+and both parts of that show up here rather than in the size of the loop.
+
+**The day 2 part 1 numbers moved slightly when the bench grew a part 2**: 0.54 µs
+against 0.50 before, 0.36 against 0.34, Go 0.79 against 0.54. The bench now calls
+its subject through a function pointer so one loop can time both parts, which stops
+each function being inlined into the timing loop. Same measurement shape as day 1's
+C `--bench` has always had, and it is why Go's part 1 shifted most: an indirect
+call per solve is a bigger share of 0.5 µs than of 4 µs.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 
@@ -220,7 +233,7 @@ faster at getting out of bed.
   days in, the whole process is still 1.7–2.4 ms for the compiled languages.
 - **The same trick beats a better language.** On day 1 C wins by not sorting. That
   is what a speed budget is for.
-- **A clock coarser than the puzzle is worse than no clock.** Day 2 is 340 ns in
+- **A clock coarser than the puzzle is worse than no clock.** Day 2 is 360 ns in
   C and the C bench reported 0 ns until it timed a batch: `CLOCK_MONOTONIC` here
   ticks in whole microseconds. A benchmark that can round your work to nothing is
   a benchmark that will.

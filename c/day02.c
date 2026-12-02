@@ -10,6 +10,10 @@
  * 256 entries of BSS, filled once in main, and every byte that is not a colour
  * maps to 6 so newlines fall out without a test.
  *
+ * Part 2 counts the letters first, then spends them greedily: from a waypoint of
+ * colour `at` the longest hop belongs to `at` itself (6), then `at-1` (5), then
+ * `at-2` (4). No sorting, no search — six counters and one backwards walk.
+ *
  * Build: cc -std=c11 -O3 -march=native -Wall -Wextra -o target/day02 c/day02.c
  */
 
@@ -66,6 +70,43 @@ static unsigned long long total_distance(const char *bytes, size_t len)
     return total;
 }
 
+/* Part 2: spend every letter, always taking the colour that moves furthest.
+ *
+ * From a waypoint of colour `at` the longest hop belongs to `at` itself (6), then
+ * `at-1` (5), then `at-2` (4) — so the choice is a backwards walk over six
+ * counters in L1, stopping at the first that is not zero. `letters` hops exist,
+ * so it always stops. */
+static unsigned long long greedy_distance(const char *bytes, size_t len)
+{
+    unsigned counts[6] = {0};
+    size_t letters = 0;
+
+    for (size_t i = 0; i < len; i++) {
+        unsigned c = color[(unsigned char)bytes[i]];
+        if (c != NOT_A_COLOUR) {
+            counts[c]++;
+            letters++;
+        }
+    }
+
+    unsigned long long total = 0;
+    unsigned at = 0;
+
+    for (size_t hop = 0; hop < letters; hop++) {
+        unsigned step = 0;
+        while (counts[(at + 6 - step) % 6] == 0) {
+            step++;
+        }
+
+        unsigned to = (at + 6 - step) % 6;
+        counts[to]--;
+        total += dist[at][to];
+        at = to;
+    }
+
+    return total;
+}
+
 /* The answer lands in a volatile sink, and that is not superstition: without it
  * clang proves the call is loop-invariant, hoists the whole sum out of the bench
  * loop in main, and reports 0 ns for work it never did. Day 1's C function gets
@@ -81,7 +122,8 @@ static volatile unsigned long long sink;
  * single solve reads 0 ns more often than not, and `best of 200` would then be
  * 0. Time BENCH_BATCH solves per measurement and divide — the clock only has to
  * resolve the batch, and the batch is a hundred microseconds. */
-static double best_ns_per_solve(const char *bytes, size_t len)
+static double best_ns_per_solve(const char *bytes, size_t len,
+                                unsigned long long (*solve)(const char *, size_t))
 {
     double best = -1.0;
 
@@ -89,7 +131,7 @@ static double best_ns_per_solve(const char *bytes, size_t len)
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
         for (int i = 0; i < BENCH_BATCH; i++) {
-            sink = total_distance(bytes, len);
+            sink = solve(bytes, len);
         }
         clock_gettime(CLOCK_MONOTONIC, &t1);
 
@@ -111,24 +153,32 @@ static double best_ns_per_solve(const char *bytes, size_t len)
 
 static int check(void)
 {
-    /* The four worked examples from the puzzle text. */
+    /* The worked examples from the puzzle text, both parts: program, part 1
+     * distance as given, part 2 distance after rearranging. Program order is
+     * the one the puzzle gives them in. */
     static const struct {
         const char *program;
-        unsigned long long want;
+        unsigned long long given;
+        unsigned long long rearranged;
     } examples[] = {
-        {"roygbv", 11},
-        {"vbgyor", 30},
-        {"vvvvvv", 35},
-        {"obbvb", 16},
+        {"roygbv", 11, 31},
+        {"vbgyor", 30, 31},
+        {"vvvvvv", 35, 35},
+        {"obbvb", 16, 25},
+        {"rybryb", 16, 32},
+        {"vrvbvg", 21, 33},
+        {"groovyyoyo", 37, 55},
+        {"roygbvroygbvroygbv", 23, 103},
     };
 
     int failed = 0;
     for (size_t i = 0; i < sizeof examples / sizeof examples[0]; i++) {
-        unsigned long long got = total_distance(examples[i].program,
-                                                strlen(examples[i].program));
-        if (got != examples[i].want) {
-            printf("%s -> %llu (want %llu)\n", examples[i].program, got,
-                   examples[i].want);
+        size_t len = strlen(examples[i].program);
+        unsigned long long given = total_distance(examples[i].program, len);
+        unsigned long long rearranged = greedy_distance(examples[i].program, len);
+        if (given != examples[i].given || rearranged != examples[i].rearranged) {
+            printf("%s -> %llu/%llu (want %llu/%llu)\n", examples[i].program,
+                   given, rearranged, examples[i].given, examples[i].rearranged);
             failed = 1;
         }
     }
@@ -168,10 +218,14 @@ int main(int argc, char **argv)
     /* Same in-process format as the other four, so the algorithm can be compared
      * without a process start-up in the way. */
     if (argc > 1 && strcmp(argv[1], "--bench") == 0) {
-        printf("best %.0f ns per solve (part 1)\n", best_ns_per_solve(buf, len));
+        printf("best %.0f ns per solve (part 1)\n",
+               best_ns_per_solve(buf, len, total_distance));
+        printf("best %.0f ns per solve (part 2)\n",
+               best_ns_per_solve(buf, len, greedy_distance));
         return 0;
     }
 
-    printf("day 02  part 1: %llu  part 2: —\n", total_distance(buf, len));
+    printf("day 02  part 1: %llu  part 2: %llu\n", total_distance(buf, len),
+           greedy_distance(buf, len));
     return 0;
 }

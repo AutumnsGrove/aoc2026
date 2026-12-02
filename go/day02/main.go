@@ -70,26 +70,75 @@ func totalDistance(raw []byte) uint64 {
 	return total
 }
 
+// countColours is the multiset of letters in the program, one int per colour.
+func countColours(raw []byte) [6]int {
+	var counts [6]int
+
+	for i := 0; i < len(raw); i++ {
+		if c := color[raw[i]]; c != notAColour {
+			counts[c]++
+		}
+	}
+
+	return counts
+}
+
+// greedyDistance spends every letter, always taking the colour that moves
+// furthest. From a waypoint of colour `at` that is `at` itself (6 steps), then
+// `at-1` (5), then `at-2` (4), so the search is a backwards walk over six
+// counters and stops at the first that is not zero.
+func greedyDistance(raw []byte) uint64 {
+	counts := countColours(raw)
+	letters := 0
+	for _, c := range counts {
+		letters += c
+	}
+
+	total := uint64(0)
+	at := 0
+
+	for hop := 0; hop < letters; hop++ {
+		step := 0
+		for counts[(at+6-step)%6] == 0 {
+			step++
+		}
+
+		to := (at + 6 - step) % 6
+		counts[to]--
+		total += uint64(dist[at][to])
+		at = to
+	}
+
+	return total
+}
+
 func report(raw []byte) {
-	fmt.Printf("day 02  part 1: %d  part 2: —\n", totalDistance(raw))
+	fmt.Printf("day 02  part 1: %d  part 2: %d\n", totalDistance(raw), greedyDistance(raw))
 }
 
 func check() int {
 	examples := []struct {
-		program string
-		want    uint64
+		program    string
+		given      uint64
+		rearranged uint64
 	}{
-		{"roygbv", 11},
-		{"vbgyor", 30},
-		{"vvvvvv", 35},
-		{"obbvb", 16},
+		{"roygbv", 11, 31},
+		{"vbgyor", 30, 31},
+		{"vvvvvv", 35, 35},
+		{"obbvb", 16, 25},
+		{"rybryb", 16, 32},
+		{"vrvbvg", 21, 33},
+		{"groovyyoyo", 37, 55},
+		{"roygbvroygbvroygbv", 23, 103},
 	}
 
 	status := "ok"
 	for _, example := range examples {
-		got := totalDistance([]byte(example.program))
-		if got != example.want {
-			fmt.Printf("%s -> %d (want %d)\n", example.program, got, example.want)
+		raw := []byte(example.program)
+		given, rearranged := totalDistance(raw), greedyDistance(raw)
+		if given != example.given || rearranged != example.rearranged {
+			fmt.Printf("%s -> %d/%d (want %d/%d)\n", example.program, given,
+				rearranged, example.given, example.rearranged)
 			status = "WRONG"
 		}
 	}
@@ -102,16 +151,21 @@ func check() int {
 }
 
 func bench(raw []byte) {
-	best := time.Duration(0)
-	for run := 0; run < 200; run++ {
-		started := time.Now()
-		totalDistance(raw)
-		elapsed := time.Since(started)
-		if best == 0 || elapsed < best {
-			best = elapsed
+	for _, part := range []struct {
+		name  string
+		solve func([]byte) uint64
+	}{{"part 1", totalDistance}, {"part 2", greedyDistance}} {
+		best := time.Duration(0)
+		for run := 0; run < 200; run++ {
+			started := time.Now()
+			part.solve(raw)
+			elapsed := time.Since(started)
+			if best == 0 || elapsed < best {
+				best = elapsed
+			}
 		}
+		fmt.Printf("best %d ns per solve (%s)\n", best.Nanoseconds(), part.name)
 	}
-	fmt.Printf("best %d ns per solve (part 1)\n", best.Nanoseconds())
 }
 
 func main() {

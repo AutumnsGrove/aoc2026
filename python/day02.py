@@ -20,6 +20,12 @@ What is left is a Python-level generator: one 6x6 tuple lookup per instruction,
 947 of them. That is the number the comparison is about — a per-character Python
 loop costs roughly a hundred times what the same walk costs in C or Rust, and no
 amount of micro-optimising the expression changes the order of magnitude.
+
+Part 2 keeps the same shape on purpose: `bytes.count` does the counting in C, and
+then 947 Python-level hops spend the letters greedily. It could finish in six
+steps instead — drain the current colour, jump to the next one that has letters,
+drain that — and that would be a different algorithm from the other four, which
+is exactly what a yardstick must not quietly become.
 """
 
 import sys
@@ -45,12 +51,16 @@ DIST = (
     (1, 2, 3, 4, 5, 6),
 )
 
-# The four worked examples, program and expected distance.
+# The worked examples, program and expected distance for each part.
 EXAMPLES = (
-    (b"roygbv", 11),
-    (b"vbgyor", 30),
-    (b"vvvvvv", 35),
-    (b"obbvb", 16),
+    (b"roygbv", 11, 31),
+    (b"vbgyor", 30, 31),
+    (b"vvvvvv", 35, 35),
+    (b"obbvb", 16, 25),
+    (b"rybryb", 16, 32),
+    (b"vrvbvg", 21, 33),
+    (b"groovyyoyo", 37, 55),
+    (b"roygbvroygbvroygbv", 23, 103),
 )
 
 
@@ -65,12 +75,39 @@ def total_distance(prog: bytes) -> int:
     return sum(DIST[prev][cur] for prev, cur in pairwise(b"\x00" + prog))
 
 
+def rearranged_distance(prog: bytes) -> int:
+    """Spend every letter, always taking the colour that moves furthest.
+
+    From a waypoint of colour `at` the six possible distances belong to `at`,
+    `at-1`, `at-2` and so on, so the inner loop walks backwards over six counters
+    and takes the first that is not zero.
+    """
+    counts = [prog.count(colour) for colour in range(6)]
+    at = 0
+    total = 0
+
+    for _ in range(len(prog)):
+        for step in range(6):
+            to = (at - step) % 6
+            if counts[to]:
+                counts[to] -= 1
+                total += DIST[at][to]
+                at = to
+                break
+
+    return total
+
+
 def part1(raw: bytes) -> int:
     return total_distance(colours(raw))
 
 
+def part2(raw: bytes) -> int:
+    return rearranged_distance(colours(raw))
+
+
 def report(raw: bytes) -> None:
-    print(f"day 02  part 1: {part1(raw)}  part 2: —")
+    print(f"day 02  part 1: {part1(raw)}  part 2: {part2(raw)}")
 
 
 def bench() -> None:
@@ -79,20 +116,24 @@ def bench() -> None:
     with open(INPUT, "rb") as handle:
         raw = handle.read()
 
-    best = float("inf")
-    for _ in range(200):
-        started = time.perf_counter()
-        part1(raw)
-        best = min(best, time.perf_counter() - started)
-    print(f"best {best * 1e6:.1f} µs per solve (part 1)")
+    for name, solve in (("part 1", part1), ("part 2", part2)):
+        best = float("inf")
+        for _ in range(200):
+            started = time.perf_counter()
+            solve(raw)
+            best = min(best, time.perf_counter() - started)
+        print(f"best {best * 1e6:.1f} µs per solve ({name})")
 
 
 def check() -> int:
-    problems = [
-        f"{program.decode()} -> {got} (want {want})"
-        for program, want in EXAMPLES
-        if (got := total_distance(colours(program))) != want
-    ]
+    problems = []
+    for program, want_given, want_rearranged in EXAMPLES:
+        given, rearranged = part1(program), part2(program)
+        if (given, rearranged) != (want_given, want_rearranged):
+            problems.append(
+                f"{program.decode()} -> {given}/{rearranged} "
+                f"(want {want_given}/{want_rearranged})"
+            )
     print("\n".join(problems) or "ok")
     return 1 if problems else 0
 
