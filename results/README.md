@@ -226,6 +226,67 @@ The honest summary: the runtime's implementation language changed, your
 JavaScript's speed mostly did not, and the code *around* the engine got a lot
 faster at getting out of bed.
 
+## uv, and what a Python *build* is worth
+
+Asked on 2026-12-02: would using `uv` for Python make it any faster? Two separate
+questions, and they answer in opposite directions. Measured on the same clock as
+everything else (whole process: `tools/wall.py`, best of 20; in process: the
+script's own `--bench`, best of 200).
+
+**uv as a launcher: no, by a wide margin.** `uv run` is a resolver, a syncer and a
+wrapper around the same interpreter:
+
+| Command | Whole process |
+|---|---:|
+| `python3 -c pass` (Miniforge, direct) | 10 381 µs |
+| `uv run --no-project --no-sync -p python3 -- python -c pass` | 43 256 µs |
+| `uv --version` (uv's own floor) | 6 164 µs |
+
+`uv run python python/day02.py` takes **44 399 µs** against **11 218 µs** for
+`python3 python/day02.py`. Four times slower, and most of the 33 ms is uv itself
+resolving and setting up an environment that this repository does not need.
+
+**The interpreter uv *ships* is another matter: 1.4× to 1.8× faster in process.**
+uv's managed CPythons are python-build-standalone builds, and the build flags
+differ from Miniforge's:
+
+| | Miniforge 3.13.13 | uv-managed 3.13.12 |
+|---|---|---|
+| optimisation | `-O2` | `-O3` |
+| PGO | **no** (`--enable-optimizations` absent) | **yes** (`PROFILE_TASK=-m test --pgo`) |
+| LTO | `--with-lto=full` | `--with-lto` |
+| allocator | system | `--with-mimalloc` |
+| linking | `--disable-shared` | `--enable-shared` |
+
+What that is worth on this machine:
+
+| | Miniforge 3.13.13 | uv-managed 3.13.12 |
+|---|---:|---:|
+| start-up floor (`-c pass`) | 11.4–12.6 ms | 12.8–13.9 ms |
+| whole day 2 | 12.5–13.2 ms | 14.1–14.7 ms |
+| day 1 part 1, in process | 166.1 µs | 143.4 µs |
+| day 2 part 1, in process | 45.2 µs | 24.5 µs |
+| day 2 part 2, in process | 152.0 µs | 97.2 µs |
+
+And on benchmarks that are not this repository, same two binaries: an empty loop
+of 10 000 000 iterations 146.8 → 105.9 ms, a million dict lookups 44.7 → 25.8 ms,
+`sum(i for i in range(10**6))` 31.3 → 21.5 ms. Three independent shapes, same
+direction, so it is the interpreter build and not our code.
+
+**Which is why the two answers disagree.** In process, the PGO build is roughly
+1.8× the speed of what this repository measures with. Whole process, it is 1.5 ms
+*slower*, because it is a shared-library build and the 0.2 ms of puzzle is not what
+a Python process is made of. The one-second rule cares only about the second
+number, so **the repository keeps `python3` on the PATH** — Miniforge — and this
+section exists so the in-process Python row can be read as "Miniforge's `-O2`
+build", not "Python".
+
+The honest consequence: day 2 part 1 at 45.2 µs would be 24.5 µs on a PGO build,
+which puts Python within 2× of TypeScript on that puzzle instead of 3×. The table
+says Miniforge because that is what `make python` runs, and changing it would mean
+the yardstick depends on a downloaded interpreter rather than the one the machine
+has. `uv python uninstall 3.13` removes the comparison build.
+
 ## What the numbers say
 
 - **Start-up is the whole story at this puzzle size.** Until a day's work reaches
@@ -233,6 +294,9 @@ faster at getting out of bed.
   days in, the whole process is still 1.7–2.4 ms for the compiled languages.
 - **The same trick beats a better language.** On day 1 C wins by not sorting. That
   is what a speed budget is for.
+- **A tool is not a runtime.** uv is 4× slower than `python3` as a launcher and
+  ships an interpreter that is 1.8× faster in process; the language did not
+  change, the build did. Ask which one the number is about before believing it.
 - **A clock coarser than the puzzle is worse than no clock.** Day 2 is 360 ns in
   C and the C bench reported 0 ns until it timed a batch: `CLOCK_MONOTONIC` here
   ticks in whole microseconds. A benchmark that can round your work to nothing is
