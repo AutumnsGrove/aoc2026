@@ -90,7 +90,7 @@ accepted it.
 
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
-| 1 | Dusty Shed | ✔ | … |
+| 1 | Dusty Shed | ✔ | ✔ |
 | 2 | Waypoint robot | ✔ | ✔ |
 | 3 | Misty forest | ✔ | ✔ |
 
