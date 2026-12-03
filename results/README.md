@@ -72,8 +72,9 @@ Read this table for the runtimes, not the puzzles:
   against 2 159 µs of start-up: 4.2 ms of actual work, twice what arriving costs.
   For the first time in this repository the solve is the bigger half of the
   process, which is also why day 3 is the first day the languages separate here
-  at all. Python disagrees — its day 3 solve is 156 ms against 10.7 ms of
-  interpreter start-up, so Python's column has been about the puzzle since day 1.
+  at all. Python is the exception and has been since day 1: 2.4 ms of solving
+  against 10.6 ms of interpreter start-up is already visible, and on day 3 it is
+  156 ms against 10.7 ms.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
   recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
   from 2026-12-02 on is one day per process.
