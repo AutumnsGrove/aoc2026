@@ -92,7 +92,7 @@ accepted it.
 |----:|--------|:------:|:------:|
 | 1 | Dusty Shed | ✔ | … |
 | 2 | Waypoint robot | ✔ | ✔ |
-| 3 | Misty forest | ✔ | pending |
+| 3 | Misty forest | ✔ | ✔ |
 
 ## Layout
 
