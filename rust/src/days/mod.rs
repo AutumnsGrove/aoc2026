@@ -35,7 +35,7 @@ pub const DAYS: &[Day] = &[
     Day {
         number: 3,
         part1: day03::part1,
-        part2: None,
+        part2: Some(day03::part2),
     },
 ];
 
