@@ -47,17 +47,17 @@ make inputs      # re-record input checksums after saving a new day
 interruption, the best is what the code costs when nothing else is happening.
 Optimising shows up in `best` first.
 
-## What one run costs, day 1 and day 2
+## What one run costs, day 1 to day 3
 
-Best of 20, whole process, one day per row, 2026-12-02:
+Best of 20, whole process, one day per row, 2026-12-03:
 
-| Language | Day 1 | Day 2 | Start-up |
-|---|---:|---:|---:|
-| C | 1 965.9 µs | 1 880.7 µs | 1 841.7 µs |
-| Rust | 2 392.2 µs | 2 151.7 µs | 2 189.2 µs |
-| Go | 2 870.1 µs | 2 727.5 µs | 2 650.2 µs |
-| TypeScript (Bun) | 8 721.0 µs | 8 780.4 µs | 4 007.5 µs |
-| Python | 13 021.8 µs | 11 557.6 µs | 10 620.5 µs |
+| Language | Day 1 | Day 2 | Day 3 | Start-up |
+|---|---:|---:|---:|---:|
+| C | 1 957.6 µs | 1 914.1 µs | 6 359.9 µs | 1 895.6 µs |
+| Rust | 2 282.4 µs | 2 165.5 µs | 6 401.5 µs | 2 159.4 µs |
+| Go | 2 870.7 µs | 3 692.7 µs | 7 216.4 µs | 2 624.3 µs |
+| TypeScript (Bun) | 8 356.3 µs | 8 453.5 µs | 25 314.6 µs | 4 003.3 µs |
+| Python | 13 014.3 µs | 11 449.9 µs | 166 698.9 µs | 10 680.0 µs |
 
 Read this table for the runtimes, not the puzzles:
 
@@ -68,6 +68,12 @@ Read this table for the runtimes, not the puzzles:
   day 2 is 4.3 µs, inside 2 200 µs of arriving.
 - **Nothing here is a comparison of languages' arithmetic.** For that, the next
   section, which takes start-up out.
+- **Day 3 is the first day a process number can see.** Rust day 3 is 6 402 µs
+  against 2 159 µs of start-up: 4.2 ms of actual work, twice what arriving costs.
+  For the first time in this repository the solve is the bigger half of the
+  process, which is also why day 3 is the first day the languages separate here
+  at all. Python disagrees — its day 3 solve is 156 ms against 10.7 ms of
+  interpreter start-up, so Python's column has been about the puzzle since day 1.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
   recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
   from 2026-12-02 on is one day per process.
@@ -95,13 +101,17 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 |
-|---|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.36 µs | 3.45 µs |
-| Rust | 17.5 µs | 16.5 µs | 0.54 µs | 3.71 µs |
-| Go | 44.0 µs | 30.0 µs | 0.79 µs | 5.38 µs |
-| TypeScript (Bun) | 91.9 µs | 88.1 µs | 13.6 µs | 16.4 µs |
-| Python | 151.5 µs | 150.7 µs | 42.5 µs | 148.6 µs |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 |
+|---|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms |
+
+Day 3's Python and Bun rows are **best of 20**: a solve is tens of milliseconds
+and 200 of them is a minute of waiting for the same answer. The other rows are
+best of 200.
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
@@ -129,6 +139,44 @@ its subject through a function pointer so one loop can time both parts, which st
 each function being inlined into the timing loop. Same measurement shape as day 1's
 C `--bench` has always had, and it is why Go's part 1 shifted most: an indirect
 call per solve is a bigger share of 0.5 µs than of 4 µs.
+
+### Day 3: the first day big enough to see the languages
+
+The map is 141 × 141, so part 1 tests about 934 000 corner sets and part 2 tries
+every pair of its 1 340 trees — 897 000 pairs — as a side of a square.
+
+| In process | Part 1 | Part 2 | Part 2 ÷ Part 1 |
+|---|---:|---:|---:|
+| C | 705 µs | 3.43 ms | 4.9× |
+| Rust | 742 µs | 3.22 ms | 4.3× |
+| Go | 851 µs | 3.17 ms | 3.7× |
+| TypeScript (Bun) | 3.0 ms | 7.8 ms | 2.6× |
+| Python | 39.3 ms | 114.5 ms | 2.9× |
+
+Two things worth saying out loud, because they are not the usual shape:
+
+- **Part 2 puts the three compiled languages within 8 % of each other** — Go
+  3.17 ms, Rust 3.22 ms, C 3.43 ms — while part 1 spreads them from 705 µs to
+  851 µs. Part 2 touches four corners per pair, in an order that jumps around a
+  141 × 141 grid: the cost is cache misses and unpredictable branches, and no
+  compiler removes those. Part 1 is a linear index walk, which is where codegen
+  shows up.
+- **Bun is 4× Rust on part 1 and only 2.4× on part 2.** A JIT'd integer loop with
+  a `Set` lookup per corner is exactly what JavaScriptCore is good at; the random
+  access pattern of part 2 is what C is not much better at than it. Python is 53×
+  and 36× — a fixed, high per-operation cost, which is why its part 2 is only
+  2.9× its part 1 while C's is 4.9×.
+
+**All five use the same algorithm, and day 3's only structural difference is what
+"is there a tree here" costs:** a byte compare in C, Rust and Go, a
+`Set<number>` of `y * width + x` in Bun, and a `set` of `(x, y)` tuples in Python.
+No language gets a different search here, unlike day 1's C.
+
+The other trade-off is in the algorithm itself. Part 2 counts every square four
+times — once per side — and divides by four at the end, instead of deduplicating
+into a set. Four cheap tests beat one allocation per square, and it keeps the
+corner ordering out of the code entirely. That is a measured choice, not a law:
+for a map with millions of squares, a discarding set might win.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 

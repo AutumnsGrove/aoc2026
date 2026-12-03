@@ -34,34 +34,40 @@ day, in all four languages: the same puzzle, the same rule, the same clock, to s
 what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
-Every day, whole process, best of 20 runs (Apple M2, 2026-12-02):
+Every day, whole process, best of 20 runs (Apple M2, 2026-12-03):
 
-| Language | Day 1 | Day 2 | Start-up |
-|---|---:|---:|---:|
-| C | 1 966 µs | 1 881 µs | 1 842 µs |
-| Rust | 2 392 µs | 2 152 µs | 2 189 µs |
-| Go | 2 870 µs | 2 728 µs | 2 650 µs |
-| TypeScript (Bun) | 8 721 µs | 8 780 µs | 4 008 µs |
-| Python | 13 022 µs | 11 558 µs | 10 621 µs |
+| Language | Day 1 | Day 2 | Day 3 | Start-up |
+|---|---:|---:|---:|---:|
+| C | 1 958 µs | 1 914 µs | 6 360 µs | 1 896 µs |
+| Rust | 2 282 µs | 2 166 µs | 6 402 µs | 2 159 µs |
+| Go | 2 871 µs | 3 693 µs | 7 216 µs | 2 624 µs |
+| TypeScript (Bun) | 8 356 µs | 8 454 µs | 25 315 µs | 4 003 µs |
+| Python | 13 014 µs | 11 450 µs | 166 699 µs | 10 680 µs |
 
-Read that table for the runtimes, not the puzzles. Every one of them spends more
-milliseconds arriving than day 1 and day 2 together spend solving, and the two
-day columns disagree by less than the machine's noise — a process number cannot
-tell the two puzzles apart. Start-up is `--help`, the same program doing nothing.
+Read that table for the runtimes, not the puzzles. Day 1 and day 2 spend more
+milliseconds arriving than solving, and their columns disagree by less than the
+machine's noise — a process number cannot tell those two puzzles apart. Day 3 is
+big enough to see: every language but Python now spends more time solving than
+starting. Start-up is `--help`, the same program doing nothing.
 
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 |
-|---|---:|---:|---:|
-| C | 4.0 µs | 0.36 µs | 3.45 µs |
-| Rust | 17.5 µs | 0.54 µs | 3.71 µs |
-| Go | 44.0 µs | 0.79 µs | 5.38 µs |
-| TypeScript (Bun) | 91.9 µs | 13.6 µs | 16.4 µs |
-| Python | 151.5 µs | 42.5 µs | 148.6 µs |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 |
+|---|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms |
+
+Day 3's Python and Bun rows are best of 20, not 200: a solve is tens of
+milliseconds, and 200 of them would be a minute of waiting for the same answer.
 
 **Only day 1's C row uses a different algorithm** (counting array, no sort), so
-its lead there is a data structure, not a compiler. Day 2 is the same two walks in
-all five.
+its lead there is a data structure, not a compiler. Days 2 and 3 are the same
+walk in all five — day 3's only difference is what "is there a tree here" costs
+(a byte compare in the compiled four, a `Set` lookup in Bun, a tuple `set` in
+Python).
 
 TypeScript here runs on **Bun**, which takes a `.ts` file end to end in ~4 ms —
 less than Node needed to start and do nothing (30.8 ms). We measured that: on
@@ -86,7 +92,7 @@ accepted it.
 |----:|--------|:------:|:------:|
 | 1 | Dusty Shed | ✔ | … |
 | 2 | Waypoint robot | ✔ | ✔ |
-| 3 | Misty forest | pending | … |
+| 3 | Misty forest | ✔ | pending |
 
 ## Layout
 
