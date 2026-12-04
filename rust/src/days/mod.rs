@@ -12,6 +12,7 @@
 pub mod day01;
 pub mod day02;
 pub mod day03;
+pub mod day04;
 
 /// One solved day. `part2` is `None` until the code is written.
 pub struct Day {
@@ -36,6 +37,11 @@ pub const DAYS: &[Day] = &[
         number: 3,
         part1: day03::part1,
         part2: Some(day03::part2),
+    },
+    Day {
+        number: 4,
+        part1: day04::part1,
+        part2: None,
     },
 ];
 
