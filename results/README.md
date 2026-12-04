@@ -5,8 +5,10 @@ Nothing is estimated and nothing is remembered from a scrollback.
 
 Yardsticks now exist for **every** day, in all four other languages, because
 reading the same puzzle five ways is the lesson. So this file is about day 1
-(where the runtime questions were asked and answered) and day 2 (where the clock
-was too coarse to see the work).
+(where the runtime questions were asked and answered), day 2 (where the clock was
+too coarse to see the work), day 3 (the first puzzle big enough to separate the
+languages) and day 4 (the first day where the algorithm changed *inside* the
+puzzle, and where a `switch` was measured to be worth 85 µs).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -47,17 +49,17 @@ make inputs      # re-record input checksums after saving a new day
 interruption, the best is what the code costs when nothing else is happening.
 Optimising shows up in `best` first.
 
-## What one run costs, day 1 to day 3
+## What one run costs, day 1 to day 4
 
-Best of 20, whole process, one day per row, 2026-12-03:
+Best of 20, whole process, one day per row, 2026-12-04:
 
-| Language | Day 1 | Day 2 | Day 3 | Start-up |
-|---|---:|---:|---:|---:|
-| C | 1 957.6 µs | 1 914.1 µs | 6 359.9 µs | 1 895.6 µs |
-| Rust | 2 282.4 µs | 2 165.5 µs | 6 401.5 µs | 2 159.4 µs |
-| Go | 2 870.7 µs | 3 692.7 µs | 7 216.4 µs | 2 624.3 µs |
-| TypeScript (Bun) | 8 356.3 µs | 8 453.5 µs | 25 314.6 µs | 4 003.3 µs |
-| Python | 13 014.3 µs | 11 449.9 µs | 166 698.9 µs | 10 680.0 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Start-up |
+|---|---:|---:|---:|---:|---:|
+| C | 1 934.4 µs | 1 939.7 µs | 6 253.5 µs | 2 169.8 µs | 1 887.0 µs |
+| Rust | 2 345.9 µs | 2 231.3 µs | 6 433.8 µs | 2 537.2 µs | 2 238.8 µs |
+| Go | 2 818.1 µs | 2 624.1 µs | 6 926.0 µs | 3 238.3 µs | 2 656.1 µs |
+| TypeScript (Bun) | 8 341.5 µs | 8 349.2 µs | 25 833.5 µs | 10 492.7 µs | 3 936.8 µs |
+| Python | 12 959.0 µs | 11 639.5 µs | 168 687.5 µs | 27 063.5 µs | 10 662.6 µs |
 
 Read this table for the runtimes, not the puzzles:
 
@@ -75,6 +77,10 @@ Read this table for the runtimes, not the puzzles:
   at all. Python is the exception and has been since day 1: 2.4 ms of solving
   against 10.6 ms of interpreter start-up is already visible, and on day 3 it is
   156 ms against 10.7 ms.
+- **Day 4 is under the start-up line again.** Rust day 4 is 2 537 µs against
+  2 239 µs of `--help`: 0.24 ms of solving inside 2.2 ms of arriving. Only Python
+  separates from its own floor (27.1 ms against 10.7 ms), because only Python does
+  the period search at interpreter speed.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
   recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
   from 2026-12-02 on is one day per process.
@@ -102,17 +108,17 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 |
-|---|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms |
-| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms |
-| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms |
-| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms |
-| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms |
 
-Day 3's Python and Bun rows are **best of 20**: a solve is tens of milliseconds
-and 200 of them is a minute of waiting for the same answer. The other rows are
-best of 200.
+Day 3's and day 4's Python and Bun rows are **best of 20**: a solve is tens of
+milliseconds and 200 of them is a minute of waiting for the same answer. The other
+rows are best of 200.
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
@@ -178,6 +184,80 @@ times — once per side — and divides by four at the end, instead of deduplica
 into a set. Four cheap tests beat one allocation per square, and it keeps the
 corner ordering out of the code entirely. That is a measured choice, not a law:
 for a map with millions of squares, a discarding set might win.
+
+### Day 4: two searches in one day, and a switch worth 85 µs
+
+The printer repeats its instruction list, so a list of length `L` prints
+`barcode[i] = instructions[i % L]`. That makes `L` possible exactly when the known
+colors in each of the `L` residue classes agree, and `?` agrees with anything — so
+the puzzle is a search for the smallest `L`, and everything here is a way of
+testing `L` cheaply.
+
+Part 1 is 4 006 barcodes of two to eight bytes, so the direct test is the whole
+story: walk the bytes, count one bit per color into a mask per residue class, and
+reject `L` the moment a class holds two different bits. Part 2 has other plans. The
+document is one 20 000-byte barcode with a miscommunication on top. The direct test
+is `O(n)` per period and the answer is 1 738, so that way is 35 million byte
+compares to find it — and 400 million, the full `n²`, for any input whose answer is
+its own length.
+
+The escape is that two positions share a residue class exactly when their distance
+is a multiple of `L`. So `L` is impossible as soon as *any* pair of known,
+different colors sits a multiple of `L` apart, and the search can ask "does
+distance `d` conflict?" for the specific `d`s each period needs. A period is
+usually killed by its own distance or its first multiple, so most questions are
+answered within a few bytes and the interesting ones are memoised. Same answer,
+`n log n` questions instead of `n²` comparisons.
+
+| In process | Part 1 | Part 2 | Part 2 ÷ Part 1 |
+|---|---:|---:|---:|
+| C | 113.7 µs | 94.0 µs | 0.8× |
+| Rust | 122.6 µs | 121.0 µs | 1.0× |
+| Go | 146.7 µs | 328.6 µs | 2.2× |
+| TypeScript (Bun) | 0.45 ms | 0.40 ms | 0.9× |
+| Python | 7.2 ms | 8.6 ms | 1.2× |
+
+Part 2 is *not* the bigger half of the day in four of the five languages, which is
+the first time that has happened: doubling the input and changing the algorithm
+cost about as much as part 1 cost in the first place. The exception is Go, at 2.2×.
+
+**The switch was the most expensive line in the day.** The first version mapped a
+color byte with a six-arm `switch` in C, Go and Rust (Python used a `dict`, Bun an
+array, from the start). Four C variants, same input, same clock, best of 200:
+
+| C part 1 | Time |
+|---|---:|
+| six-arm `switch` (as first written) | 199.1 µs |
+| `memset` replaced by a clearing loop | 202.3 µs |
+| masks in a static buffer, no `calloc` | 212.4 µs |
+| a 256-byte table indexed by the byte | 114.9 µs |
+
+The first three are one number: neither the allocator nor `memset` was the cost,
+and the `switch` — a chain of compares on a byte the CPU has not seen yet, which it
+cannot predict — was. The same change took Rust from 152.5 µs to 120.0 µs and Go
+from 248.2 µs to 145.6 µs. The table is 256 bytes of `.rodata` for 30–100 µs a
+solve, and it now exists in all five implementations.
+
+**Go's part 2 is 3.5× C's, and the obvious explanation is wrong.** The inner loop
+reads `bar[i]` and `bar[i + distance]`, two bounds checks; rewriting it as two
+slice views with `range` measured 324, 328 and 331 µs before and 317, 319 and 327
+after — one number, not two. So the gap is not the second bounds check, and it was
+left as an observation rather than a guess. This is the first day since day 2 where
+two compiled languages differ by more than 2× on the same algorithm.
+
+**Bun is 4.0× C on part 1 and 4.3× on part 2 — the same gap as day 3's 4.3×**,
+which is the useful thing to notice: four milliseconds of runtime and a JIT do not
+care whether the work is a grid search or a byte mask. **Python is 63× C on part 1
+and 91× on part 2**, its widest gap yet (day 3 was 55×), because 20 000 bytes of
+small integers in a `for` loop is the shape Python is worst at and there is nothing
+in this puzzle for it to hand to C.
+
+What does help Python is the idiom: part 2's conflict test is
+`any(a and b and a != b for a, b in zip(bar, bar[distance:]))` — `zip` pairs the
+barcode with itself shifted, `any` stops at the first disagreement — which is why
+Python's part 2 is only 1.2× its part 1 while Go's is 2.2×. The whole rule stays in
+one expression, and the per-element cost inside `zip` is still a Python call, which
+is the 91×.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 
