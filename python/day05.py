@@ -9,6 +9,9 @@ duplicates dropped at the end.
 
 Where this file is Python and not Rust with different punctuation:
 
+  - Part 2's whole search is `for value in queue` while the body appends to
+    `queue`: Python's list iterator re-checks the length every step, so the queue
+    is the work and the answer at once, with no index to write out.
   - A button is a callable, made by `make_button` from the text between its
     brackets: `lambda v: v * factor` already holds the factor, so the search is
     `for press in buttons` and never asks which kind of button it is holding.
@@ -27,6 +30,9 @@ import time
 INPUT = "inputs/day05.txt"
 
 PRESSES = 3
+
+# One past the largest value the screen can show: four digits, so 0..9999.
+LIMIT = 10_000
 
 # One pair of brackets; the group is what is inside them, which is the button.
 BRACKETED = re.compile(rb"\[([^\]]*)\]")
@@ -93,10 +99,32 @@ def part1(raw: bytes) -> int:
     return sum(reachable(raw))
 
 
+def part2(raw: bytes) -> int:
+    """The same walk, pressed until nothing new turns up.
+
+    `for value in queue` while the loop body appends to `queue` is well defined in
+    Python — the iterator re-checks the length every step — so the queue is the
+    answer as well as the work, and no index is written out.
+    """
+    buttons = parse(raw)
+
+    seen = {0}
+    queue = [0]
+
+    for value in queue:
+        for press in buttons:
+            # A button that would push past four digits does nothing, which is a
+            # step back to the value we are standing on and so already seen.
+            nxt = press(value)
+            if nxt < LIMIT and nxt not in seen:
+                seen.add(nxt)
+                queue.append(nxt)
+
+    return sum(queue)
+
+
 def report(raw: bytes) -> None:
-    # Part 2 lands when the site has accepted part 1; until then the dash is the
-    # same character every other implementation prints.
-    print(f"day 05  part 1: {part1(raw)}  part 2: —")
+    print(f"day 05  part 1: {part1(raw)}  part 2: {part2(raw)}")
 
 
 def bench() -> None:
@@ -104,12 +132,13 @@ def bench() -> None:
     with open(INPUT, "rb") as handle:
         raw = handle.read()
 
-    best = float("inf")
-    for _ in range(20):
-        started = time.perf_counter()
-        part1(raw)
-        best = min(best, time.perf_counter() - started)
-    print(f"best {best * 1e6:.1f} µs per solve (part 1)")
+    for name, solve in (("part 1", part1), ("part 2", part2)):
+        best = float("inf")
+        for _ in range(20):
+            started = time.perf_counter()
+            solve(raw)
+            best = min(best, time.perf_counter() - started)
+        print(f"best {best * 1e6:.1f} µs per solve ({name})")
 
 
 def check() -> int:
@@ -126,6 +155,12 @@ def check() -> int:
     # The list in this file is the ground truth, so it had better sum too.
     if sum(EXAMPLE_VALUES) != 4268:
         problems.append(f"the example list sums to {sum(EXAMPLE_VALUES)}, not 4268")
+
+    # Part 2's example is the same six buttons searched to exhaustion: the puzzle
+    # says those values sum to 35 332 647.
+    all_values = part2(EXAMPLE)
+    if all_values != 35332647:
+        problems.append(f"part 2 example -> {all_values} (want 35332647)")
 
     print("\n".join(problems) or "ok")
     return 1 if problems else 0

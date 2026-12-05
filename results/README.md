@@ -7,8 +7,10 @@ Yardsticks now exist for **every** day, in all four other languages, because
 reading the same puzzle five ways is the lesson. So this file is about day 1
 (where the runtime questions were asked and answered), day 2 (where the clock was
 too coarse to see the work), day 3 (the first puzzle big enough to separate the
-languages) and day 4 (the first day where the algorithm changed *inside* the
-puzzle, and where a `switch` was measured to be worth 85 µs).
+languages), day 4 (the first day where the algorithm changed *inside* the puzzle,
+and where a `switch` was measured to be worth 85 µs) and day 5 (C's `qsort` and
+`calloc` priced against plain C, then a part 2 big enough — 238 µs of Rust — that
+three of the five languages stop hiding inside their start-up).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -55,20 +57,20 @@ Best of 20, whole process, one day per row, 2026-12-05:
 
 | Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
 |---|---:|---:|---:|---:|---:|---:|
-| C | 2 023.5 µs | 1 956.3 µs | 6 390.9 µs | 2 269.8 µs | 2 045.0 µs | 2 014.9 µs |
-| Rust | 2 418.2 µs | 2 314.4 µs | 6 484.0 µs | 2 571.1 µs | 2 223.2 µs | 2 307.9 µs |
-| Go | 2 978.8 µs | 2 735.4 µs | 7 220.0 µs | 3 672.0 µs | 2 780.3 µs | 2 699.8 µs |
-| TypeScript (Bun) | 8 443.3 µs | 8 325.1 µs | 25 531.3 µs | 10 489.4 µs | 7 983.6 µs | 3 982.5 µs |
-| Python | 13 326.1 µs | 12 022.9 µs | 166 651.7 µs | 27 256.5 µs | 15 721.9 µs | 10 709.2 µs |
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 10 607.7 µs |
 
 Read this table for the runtimes, not the puzzles:
 
 - **A single-day process number is start-up to within its own noise.** Rust day 1
-  is 2 418 µs and Rust `--help` is 2 308 µs, while Rust day 5 is 2 223 µs — the day
-  with a sort and a `Vec<u64>` is not measurably slower than the day with two table
-  walks, and the day with three rounds of breadth-first search over 9 buttons is
-  measurably *faster* than arriving and doing nothing. Which is the point: day 1 is
-  33 µs of work, day 2 is 4.3 µs, day 5 is 2.2 µs, all inside 2.2 ms of arriving.
+  is 2 535 µs and Rust `--help` is 2 234 µs, while Rust day 5 — 240 µs of search —
+  is 2 450 µs. The day with a sort and a `Vec<u64>` is not measurably slower than
+  the day with two table walks, and the day with two breadth-first searches is not
+  measurably slower than arriving and doing nothing. Which is the point: 240 µs
+  inside 2.2 ms of arriving is not a signal.
 - **Nothing here is a comparison of languages' arithmetic.** For that, the next
   section, which takes start-up out.
 - **Day 3 is the first day a process number can see.** Rust day 3 is 6 484 µs
@@ -82,10 +84,13 @@ Read this table for the runtimes, not the puzzles:
   2 308 µs of `--help`: 0.26 ms of solving inside 2.3 ms of arriving. Only Python
   separates from its own floor (27.3 ms against 10.7 ms), because only Python does
   the period search at interpreter speed.
-- **Day 5 is entirely start-up.** Every one of the five is within noise of its own
-  `--help`, Python's 15.7 ms against 10.7 ms included: three rounds of search over
-  50 bytes of buttons is 2 µs of Rust. A process number for this day compares
-  interpreters, and nothing else.
+- **Day 5 is two puzzles of different size in one day.** Part 1 is 2 µs in Rust
+  and 30 µs in Python; part 2 walks 9 220 values and presses 83 000 buttons, which
+  is 238 µs in Rust and 10.9 ms in Python. So Rust and C are still inside their own
+  start-up noise on day 5 while Go (3 918 µs against 2 583), Bun (12 223 against
+  4 030) and Python (26 974 against 10 608) are clearly not. That the *same file*
+  is under the line on part 1 and over it on part 2 is the cleanest illustration of
+  what the line means.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
   recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
   from 2026-12-02 on is one day per process.
@@ -113,13 +118,13 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.1 µs |
-| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs |
-| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.6 µs |
-| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.5 µs |
-| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.0 µs |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.3 µs | 250.6 µs |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs | 238.3 µs |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.4 µs | 1.19 ms |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms |
 
 Day 3's, day 4's and day 5's Python and Bun rows are **best of 20**: a solve is
 tens of milliseconds and 200 of them is a minute of waiting for the same answer.
@@ -266,11 +271,12 @@ is the 91×.
 
 ### Day 5: two library habits, priced
 
-Day 5's solve is three rounds of breadth-first search: 9 buttons name at most 9
-values after one press, 81 after two, 729 after three, and each round sorts and
-dedupes its own list before the next round walks it. Rust writes that as two `Vec`s
-and a `sort_unstable`, and it costs 2.2 µs. C has to decide how to spell the same
-thing, and two decisions were measured:
+Day 5 is two searches of very different size. Part 1 is three rounds of
+breadth-first search: 9 buttons name at most 9 values after one press, 81 after
+two, 729 after three, and each round sorts and dedupes its own list before the next
+round walks it. Rust writes that as two `Vec`s and a `sort_unstable`, and it costs
+2.2 µs. C has to decide how to spell the same thing, and two decisions were
+measured:
 
 | C, part 1 | best of 200 |
 |---|---:|
@@ -287,11 +293,45 @@ has neither problem, which is the whole of why the Rust row beats the C row here
 and does not on any other day: **C was not made slow, it was made to write out what
 Rust gets from the compiler.**
 
-Go lands at 4.6 µs for the same reason day 4's Go did: `slices.Sort` on `uint64`
-is generic, and the generic sort is 2.6× Rust's. Python's 30.0 µs and Bun's 26.5 µs
+Go lands at 4.4 µs for the same reason day 4's Go did: `slices.Sort` on `uint64`
+is generic, and the generic sort is 2.6× Rust's. Python's 30.1 µs and Bun's 26.0 µs
 are one set comprehension and one `Set` fill — at 30 µs, the per-element cost of a
-Python call is already the whole measurement, and it is still 500× under the
+Python call is already the whole measurement, and it is still 300× under the
 budget.
+
+#### Part 2: 83 000 presses, and one language choice that shows
+
+Part 2 presses until nothing new turns up. The screen holds at most four digits, so
+the graph has 10 000 nodes and the input reaches 9 220 of them; 9 buttons over 9 220
+values is 83 000 presses, and each press is the same six functions part 1 uses. Rust
+does it in 238 µs with one flag per value, and C in 251 µs with the same shape — the
+first day where a part is big enough that two compiled languages agree to 5 % and it
+is worth asking why anyone else differs:
+
+| Day 5 part 2 | best | × Rust |
+|---|---:|---:|
+| Rust, arithmetic digits, `[bool; 10 000]` | 238 µs | 1.0× |
+| C, arithmetic digits, static flag array | 251 µs | 1.1× |
+| Go, `strings.ReplaceAll` + `FormatUint(v, 8)` | 1 193 µs | 5.0× |
+| Go, the same file with arithmetic digits | 647 µs | 2.7× |
+| TypeScript (Bun), `split`/`join` + `toString(8)` | 1 811 µs | 7.6× |
+| Python, `str.replace` + `format(v, "o")` | 10 882 µs | 46× |
+
+**The Go row is a measurement of `strconv`, not of Go.** Rewriting digits by
+converting to text and back — `strconv.FormatUint(v, 10)`, `strings.ReplaceAll`,
+`strconv.ParseUint` — costs 546 µs of the 1 193, which is 1.8× the whole solve. The
+committed file keeps the text version because that is how the language reads, and
+because a yardstick whose job is to be compared should show the idiom it is written
+in; the arithmetic version is ten lines and the number above. What is *not* the
+strings is the remaining 647 µs against C's 251: a `[]uint64` queue that grows by
+`append`, a closure call per press, and `make([]bool, 10000)` per solve.
+
+Bun's 1.81 ms is the same text handling without a `strconv` in sight: 83 000
+`String`/`split`/`join` allocations, which is the shape JavaScript is slowest at and
+still 550× under the one-second budget. Python's 10.9 ms is 83 000 dict-free set
+lookups and 83 000 string allocations, and it is within 3 ms of *four* days of
+Python start-up — the reason a Python yardstick was never going to be judged on the
+process clock.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 

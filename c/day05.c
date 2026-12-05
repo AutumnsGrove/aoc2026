@@ -35,6 +35,8 @@
 #define MAX_BYTES (1u << 20)
 #define MAX_BUTTONS 64
 #define PRESSES 3
+/* One past the largest value the screen can show: four digits, so 0..9999. */
+#define LIMIT 10000
 /* Room for nine buttons: 1 + 9 + 81 + 729 values, with slack. */
 #define MAX_VALUES 4096
 
@@ -295,11 +297,53 @@ static unsigned long long sum_reachable(const char *input, size_t len)
     return sum;
 }
 
+/* Part 2: press until nothing new turns up.
+ *
+ * The screen can show 10 000 values, so "any number of presses" is a finite walk
+ * over 10 000 nodes and a flag per node answers "seen this?" without hashing.
+ * The queue is a static array too, so a solve allocates nothing — the same reason
+ * part 1's buffers are static, and here it also means the 10 000 bytes of flags
+ * cost one `memset` instead of a `calloc` per bench run.
+ *
+ * A button that would push past four digits does nothing, which is a step back to
+ * the value we are standing on and so is already seen; dropping it here loses no
+ * value and keeps the walk inside its 10 000 states. */
+static unsigned long long sum_all(const char *input, size_t len)
+{
+    Button buttons[MAX_BUTTONS];
+    int nbuttons = parse(input, len, buttons);
+
+    static unsigned char seen[LIMIT];
+    static unsigned long long queue[LIMIT];
+    memset(seen, 0, sizeof seen);
+
+    size_t head = 0;
+    size_t tail = 0;
+    unsigned long long total = 0;
+
+    queue[tail++] = 0;
+    seen[0] = 1;
+
+    while (head < tail) {
+        unsigned long long value = queue[head++];
+        total += value;
+
+        for (int b = 0; b < nbuttons; b++) {
+            unsigned long long next = press(buttons[b], value);
+            if (next < LIMIT && !seen[next]) {
+                seen[next] = 1;
+                queue[tail++] = next;
+            }
+        }
+    }
+
+    return total;
+}
+
 static void report(const char *input, size_t len)
 {
-    /* Part 2 lands when the site has accepted part 1; until then the dash is the
-     * same character every other implementation prints. */
-    printf("day 05  part 1: %llu  part 2: \u2014\n", sum_reachable(input, len));
+    printf("day 05  part 1: %llu  part 2: %llu\n",
+           sum_reachable(input, len), sum_all(input, len));
 }
 
 /* Part 1's worked example: those buttons, and the 4268 they sum to. */
@@ -343,6 +387,14 @@ static int check(void)
         }
     }
 
+    /* Part 2's example is the same six buttons searched to exhaustion: the
+     * puzzle says those values sum to 35 332 647. */
+    unsigned long long all = sum_all(EXAMPLE, strlen(EXAMPLE));
+    if (all != 35332647) {
+        printf("part 2 example -> %llu (want 35332647)\n", all);
+        failed = 1;
+    }
+
     puts(failed ? "WRONG" : "ok");
     return failed;
 }
@@ -350,7 +402,9 @@ static int check(void)
 #define BENCH_RUNS 200
 #define BENCH_BATCH 200
 
-static double best_ns_per_solve(const char *input, size_t len)
+static double best_ns_per_solve(const char *input, size_t len,
+                                unsigned long long (*solve)(const char *, size_t),
+                                unsigned long long expected)
 {
     double best = -1.0;
 
@@ -358,7 +412,7 @@ static double best_ns_per_solve(const char *input, size_t len)
         struct timespec t0, t1;
         clock_gettime(CLOCK_MONOTONIC, &t0);
         for (int i = 0; i < BENCH_BATCH; i++) {
-            sink = sum_reachable(input, len);
+            sink = solve(input, len);
         }
         clock_gettime(CLOCK_MONOTONIC, &t1);
 
@@ -371,10 +425,9 @@ static double best_ns_per_solve(const char *input, size_t len)
         }
     }
 
-    if (sink != 26904 && sink != 4268) {
-        /* Not a proof of anything, just proof the optimiser left the call
-         * where it was written; the two numbers are the real input and the
-         * example, whichever is in the buffer. */
+    if (sink != expected) {
+        /* Not a proof of anything, just proof the optimiser left the call where
+         * it was written. */
         fputs("unexpected answer\n", stderr);
         exit(1);
     }
@@ -408,7 +461,10 @@ int main(int argc, char **argv)
     }
 
     if (argc > 1 && strcmp(argv[1], "--bench") == 0) {
-        printf("best %.0f ns per solve (part 1)\n", best_ns_per_solve(raw, len));
+        printf("best %.0f ns per solve (part 1)\n",
+               best_ns_per_solve(raw, len, sum_reachable, 26904));
+        printf("best %.0f ns per solve (part 2)\n",
+               best_ns_per_solve(raw, len, sum_all, 43594368));
         return 0;
     }
 

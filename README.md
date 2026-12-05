@@ -38,34 +38,35 @@ Every day, whole process, best of 20 runs (Apple M2, 2026-12-05):
 
 | Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
 |---|---:|---:|---:|---:|---:|---:|
-| C | 2 024 µs | 1 956 µs | 6 391 µs | 2 270 µs | 2 045 µs | 2 015 µs |
-| Rust | 2 418 µs | 2 314 µs | 6 484 µs | 2 571 µs | 2 223 µs | 2 308 µs |
-| Go | 2 979 µs | 2 735 µs | 7 220 µs | 3 672 µs | 2 780 µs | 2 700 µs |
-| TypeScript (Bun) | 8 443 µs | 8 325 µs | 25 531 µs | 10 489 µs | 7 984 µs | 3 983 µs |
-| Python | 13 326 µs | 12 023 µs | 166 652 µs | 27 257 µs | 15 722 µs | 10 709 µs |
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 10 607.7 µs |
 
-Read that table for the runtimes, not the puzzles. Days 1, 2 and 5 spend more
+Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
 machine's noise — a process number cannot tell those puzzles apart. Day 3 is
 big enough to see: every language but Python spends more time solving than
-starting. Day 4 falls back under the start-up line again — 0.24 ms of Rust work
-inside a 2.5 ms process — because a period search over 24 KB is cheap once it is
-aimed at the right formulation. Day 5 is the extreme case: 50 bytes of input, a
-few thousand button presses, 2 µs of Rust, so its whole column is the runtime
-clocking in for work. Start-up is `--help`, the same program doing nothing.
+starting. Day 5 is the one day where the *two halves* of the puzzle disagree by a
+factor of a hundred: 2 µs for three presses, 238 µs for pressing until nothing new
+turns up, which is small enough that Rust and C are still inside their start-up
+noise while Go, Bun and Python now stand clear of theirs. Start-up is `--help`,
+the same program doing nothing.
 
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.1 µs |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.6 µs |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.5 µs |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.0 µs |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms |
 
-Day 3's and day 4's Python and Bun rows are best of 20, not 200: a solve is tens
-of milliseconds, and 200 of them would be a minute of waiting for the same answer.
+Day 3's, day 4's and day 5's Python and Bun rows are best of 20, not 200: a solve
+is milliseconds to tens of them, and 200 of them would be a minute of waiting for
+the same answer.
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -78,12 +79,18 @@ walk in all five — day 3's only difference is what "is there a tree here" cost
 (a byte compare in the compiled four, a `Set` lookup in Bun, a tuple `set` in
 Python).
 
-Day 5 is the same walk in all five, with one thing a language chooses rather than
-the algorithm: rewriting digits is arithmetic in C and Rust (`% 10` and `place`)
-and string work everywhere else (`strings.ReplaceAll`, `str.replace`,
-`split(...).join(...)`), because that is what those languages make easy. At 2–5 µs
-a solve the choice does not show; the C row having the slower in-process time than
-Rust is the sort and the allocator, not the digits.
+Day 5 is the same walk in all five, and it is the first day where two different
+*kinds* of number sit in one row. Part 1 is 2–30 µs everywhere, so nothing about it
+is a language result. Part 2 is 83 000 button presses, and there the one choice a
+language made for itself shows: rewriting digits is arithmetic in C and Rust (`% 10`
+and `place`) and string work in the other three (`strings.ReplaceAll`,
+`str.replace`, `split(...).join(...)`), because that is what those languages make
+easy. That is worth 1.8× on Go — the arithmetic version of the same file measured
+647 µs against 1.19 ms — so read Go's part 2 row as "Go with Go's text handling",
+not as what Go costs. The same text handling in Bun and Python gives 1.8 ms and
+10.9 ms. C's part 1 row is also slower than Rust's for the reasons in
+[`results/README.md`](results/README.md): a static buffer and a written-out
+insertion sort, which Rust gets from `Vec` and `sort_unstable`.
 
 Day 4 is the same two searches in all five languages, but two different ones
 *within* the day. One of those differences was measured and is not a language
@@ -120,7 +127,7 @@ accepted it.
 | 2 | Waypoint robot | ✔ | ✔ |
 | 3 | Misty forest | ✔ | ✔ |
 | 4 | Container barcodes | ✔ | ✔ |
-| 5 | Fancy microwave | pending | … |
+| 5 | Fancy microwave | ✔ | pending |
 
 ## Layout
 

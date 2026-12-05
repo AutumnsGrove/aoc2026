@@ -28,8 +28,11 @@ import { readFileSync } from "node:fs";
 
 const INPUT = "inputs/day05.txt";
 
-/** The depth of the search: the puzzle asks for at most three presses. */
+/** The depth of part 1's search: the puzzle asks for at most three presses. */
 const PRESSES = 3;
+
+/** One past the largest value the screen can show: four digits, so 0..9999. */
+const LIMIT = 10_000;
 
 type Button = (value: number) => number;
 
@@ -122,10 +125,43 @@ function part1(raw: string): number {
   return total;
 }
 
+/**
+ * The same walk, pressed until nothing new turns up.
+ *
+ * The screen can show 10 000 values, so "any number of presses" is a finite walk
+ * over 10 000 nodes: a `Uint8Array` of flags answers "seen this?" without hashing
+ * 9 220 integers through a `Set` key, and the queue is the answer as well as the
+ * work, because a value is pushed only when it is newly seen.
+ */
+function part2(raw: string): number {
+  const buttons = parse(raw);
+
+  const seen = new Uint8Array(LIMIT);
+  const queue: number[] = [0];
+  seen[0] = 1;
+
+  let total = 0;
+
+  for (let head = 0; head < queue.length; head++) {
+    const value = queue[head];
+    total += value;
+
+    for (const press of buttons) {
+      // A button that would push past four digits does nothing, which is a step
+      // back to the value we are standing on and so already seen.
+      const next = press(value);
+      if (next < LIMIT && seen[next] === 0) {
+        seen[next] = 1;
+        queue.push(next);
+      }
+    }
+  }
+
+  return total;
+}
+
 function report(raw: string): void {
-  // Part 2 lands when the site has accepted part 1; until then the dash is the
-  // same character every other implementation prints.
-  console.log(`day 05  part 1: ${part1(raw)}  part 2: —`);
+  console.log(`day 05  part 1: ${part1(raw)}  part 2: ${part2(raw)}`);
 }
 
 // Part 1's worked example: those buttons, and the values the puzzle says they
@@ -154,20 +190,32 @@ function check(): number {
     problems.push(`part 1 example -> ${total} (want 4268)`);
   }
 
+  // Part 2's example is the same six buttons searched to exhaustion: the puzzle
+  // says those values sum to 35 332 647.
+  const all = part2(EXAMPLE);
+  if (all !== 35332647) {
+    problems.push(`part 2 example -> ${all} (want 35332647)`);
+  }
+
   console.log(problems.length ? problems.join("\n") : "ok");
   return problems.length ? 1 : 0;
 }
 
 function bench(raw: string): void {
-  let best = Number.POSITIVE_INFINITY;
+  for (const [name, solve] of [
+    ["part 1", part1],
+    ["part 2", part2],
+  ] as const) {
+    let best = Number.POSITIVE_INFINITY;
 
-  for (let run = 0; run < 20; run++) {
-    const started = process.hrtime.bigint();
-    part1(raw);
-    best = Math.min(best, Number(process.hrtime.bigint() - started));
+    for (let run = 0; run < 20; run++) {
+      const started = process.hrtime.bigint();
+      solve(raw);
+      best = Math.min(best, Number(process.hrtime.bigint() - started));
+    }
+
+    console.log(`best ${(best / 1e3).toFixed(1)} µs per solve (${name})`);
   }
-
-  console.log(`best ${(best / 1e3).toFixed(1)} µs per solve (part 1)`);
 }
 
 function main(argv: string[]): number {

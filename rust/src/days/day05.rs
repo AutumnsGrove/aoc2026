@@ -1,14 +1,20 @@
-//! Day 5 — every time a fancy microwave's screen can show in at most three presses.
+//! Day 5 — every value a fancy microwave's screen can show, in three presses or in
+//! any number of them.
 //!
 //! The screen holds one number, and every button is a function from a number to
 //! another: append a digit, multiply, divide (rounding down), replace one digit
 //! everywhere, rewrite as the digits of its octal form, or drop the rightmost
-//! digit. So "reachable in three presses" is breadth-first search from 0 over the
-//! *values*, three rounds deep, keeping each value once.
+//! digit. So "reachable" is breadth-first search from 0 over the *values*, keeping
+//! each value once, and both parts are the same search stopped in different
+//! places.
 //!
-//! Nine buttons name at most nine values after one press, 81 after two, 729 after
-//! three — small enough that the whole search is a few thousand calls, and the
-//! answer is the sum of the distinct values, which is what part 1 asks for.
+//! Part 1 stops after three presses: nine buttons name at most nine values after
+//! one press, 81 after two, 729 after three, which is a few thousand calls.
+//!
+//! Part 2 runs to exhaustion. The screen can only show four digits and a button
+//! that would overflow does nothing, which caps the search at 10 000 values — so
+//! "any number of presses" is a finite graph walk with 10 000 nodes, and it is
+//! still only 9 220 of them that the input actually reaches.
 
 /// One button, with its number(s) already parsed out of the text.
 ///
@@ -210,6 +216,52 @@ pub fn part1(input: &[u8]) -> u64 {
     reachable(input, 3).iter().sum()
 }
 
+/// The most digits the screen can show, as a count of values: 0 to 9999.
+const LIMIT: u64 = 10_000;
+
+/// Every value the screen can reach in any number of presses, in the order the
+/// search found them.
+///
+/// A `Vec` is the queue and the answer at once: this is breadth-first search
+/// where nothing is ever removed from the front, just walked with `head`, and the
+/// values in it *are* the reachable set, each once, because a value is appended
+/// only when it is newly seen.
+fn explore(buttons: &[Button]) -> Vec<u64> {
+    // Ten thousand displays is a small enough space for one flag per value: no
+    // hashing, and "have I seen this?" is an index. A `HashSet<u64>` would box
+    // and hash 9 220 integers to answer a question an array answers for free.
+    let mut seen = [false; LIMIT as usize];
+    let mut values = vec![0u64];
+    seen[0] = true;
+
+    let mut head = 0;
+
+    while head < values.len() {
+        let value = values[head];
+        head += 1;
+
+        for &button in buttons {
+            let next = press(button, value);
+
+            // A button that would push the screen past four digits does nothing,
+            // which is a step back to the value we are standing on — already
+            // seen, so dropping it here loses nothing and keeps the graph inside
+            // its 10 000 states.
+            if next < LIMIT && !seen[next as usize] {
+                seen[next as usize] = true;
+                values.push(next);
+            }
+        }
+    }
+
+    values
+}
+
+/// Every number reachable in any number of presses, counted once each.
+pub fn part2(input: &[u8]) -> u64 {
+    explore(&parse(input)).iter().sum()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -290,6 +342,51 @@ mod tests {
         assert!(matches!(buttons[0], Button::Append(3)));
         assert!(matches!(buttons[1], Button::Multiply(11)));
         assert_eq!(buttons.len(), 2);
+    }
+
+    #[test]
+    fn the_worked_example_read_to_the_end() {
+        // Part 2's example is the same six buttons, searched to exhaustion: the
+        // puzzle says it reaches values summing to 35 332 647.
+        assert_eq!(part2(EXAMPLE), 35_332_647);
+    }
+
+    #[test]
+    fn part_two_reaches_everything_part_one_does() {
+        let buttons = parse(EXAMPLE);
+        let all = explore(&buttons);
+
+        // Part 1's set is a subset of part 2's: three presses is some number of
+        // presses, so part 2 must reach everything part 1 does and then some.
+        for value in reachable(EXAMPLE, 3) {
+            assert!(all.contains(&value), "part 2 lost {value}");
+        }
+        assert!(all.len() > reachable(EXAMPLE, 3).len());
+    }
+
+    #[test]
+    fn the_four_digit_cap_bites_without_stopping_the_search() {
+        // The puzzle's own example: 4096 doubles to 8192, and 8192 doubles past
+        // four digits, so `[*2]` there does nothing at all.
+        let values = explore(&parse(b"[4] [*2]"));
+
+        assert!(values.contains(&4096));
+        assert!(values.contains(&8192));
+        assert!(values.iter().all(|&value| value < LIMIT));
+
+        // And the dead end stops nothing: `[4]` also builds 4444, whose double
+        // is 8888 — reachable *after* 8192's double had already been refused.
+        assert!(values.contains(&4444));
+        assert!(values.contains(&8888));
+    }
+
+    #[test]
+    fn a_lone_digit_button_cannot_get_past_1111() {
+        // `[1]` alone names 0, 1, 11, 111 and 1111, and the fifth press would
+        // make 11111, which the screen cannot show.
+        assert_eq!(part2(b"[1]"), 1234);
+        // And a multiplier on 0 never leaves 0.
+        assert_eq!(part2(b"[*2]"), 0);
     }
 
     #[test]

@@ -35,8 +35,12 @@ import (
 
 const input = "inputs/day05.txt"
 
-// presses is the depth of the search: the puzzle asks for at most three.
+// presses is the depth of part 1's search: the puzzle asks for at most three.
 const presses = 3
+
+// limit is one past the largest value the screen can show: four digits, so
+// 0..9999. A button that would go past it does nothing.
+const limit = 10_000
 
 // A button is a function from what the screen shows to what it shows next.
 type button func(uint64) uint64
@@ -169,10 +173,44 @@ func part1(raw []byte) uint64 {
 	return total
 }
 
+// part2 is the same walk, pressed until nothing new turns up.
+//
+// The screen can show 10 000 values, so "any number of presses" is a finite walk
+// over 10 000 nodes: a bool per node answers "seen this?" without hashing, and the
+// queue is the answer as well as the work, because a value is appended only when
+// it is newly seen.
+func part2(raw []byte) uint64 {
+	buttons := parse(raw)
+
+	seen := make([]bool, limit)
+	queue := make([]uint64, 0, limit)
+	queue = append(queue, 0)
+	seen[0] = true
+
+	var total uint64
+
+	// `len(queue)` is re-read every iteration, which is how a queue grows under a
+	// `for` in Go; no index variable to forget to increment.
+	for head := 0; head < len(queue); head++ {
+		value := queue[head]
+		total += value
+
+		for _, b := range buttons {
+			next := b(value)
+			// A button that would push past four digits does nothing, which is a
+			// step back to the value we are standing on and so already seen.
+			if next < limit && !seen[next] {
+				seen[next] = true
+				queue = append(queue, next)
+			}
+		}
+	}
+
+	return total
+}
+
 func report(raw []byte) {
-	// Part 2 lands when the site has accepted part 1; until then the dash is the
-	// same character every other implementation prints.
-	fmt.Printf("day 05  part 1: %d  part 2: —\n", part1(raw))
+	fmt.Printf("day 05  part 1: %d  part 2: %d\n", part1(raw), part2(raw))
 }
 
 // exampleValues is what the worked example is said to reach, in order.
@@ -205,6 +243,13 @@ func check() int {
 		status = "WRONG"
 	}
 
+	// Part 2's example is the same six buttons searched to exhaustion: the puzzle
+	// says those values sum to 35 332 647.
+	if all := part2(example); all != 35332647 {
+		fmt.Printf("part 2 example -> %d (want 35332647)\n", all)
+		status = "WRONG"
+	}
+
 	fmt.Println(status)
 	if status == "ok" {
 		return 0
@@ -213,18 +258,21 @@ func check() int {
 }
 
 func bench(raw []byte) {
-	best := time.Duration(0)
-
-	for run := 0; run < 200; run++ {
-		started := time.Now()
-		_ = part1(raw)
-		elapsed := time.Since(started)
-		if best == 0 || elapsed < best {
-			best = elapsed
+	for _, part := range []struct {
+		name  string
+		solve func([]byte) uint64
+	}{{"part 1", part1}, {"part 2", part2}} {
+		best := time.Duration(0)
+		for run := 0; run < 200; run++ {
+			started := time.Now()
+			part.solve(raw)
+			elapsed := time.Since(started)
+			if best == 0 || elapsed < best {
+				best = elapsed
+			}
 		}
+		fmt.Printf("best %d ns per solve (%s)\n", best.Nanoseconds(), part.name)
 	}
-
-	fmt.Printf("best %d ns per solve (part 1)\n", best.Nanoseconds())
 }
 
 func main() {
