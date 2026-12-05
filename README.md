@@ -34,43 +34,56 @@ day, in all four languages: the same puzzle, the same rule, the same clock, to s
 what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
-Every day, whole process, best of 20 runs (Apple M2, 2026-12-04):
+Every day, whole process, best of 20 runs (Apple M2, 2026-12-05):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Start-up |
-|---|---:|---:|---:|---:|---:|
-| C | 1 934 µs | 1 940 µs | 6 254 µs | 2 170 µs | 1 887 µs |
-| Rust | 2 346 µs | 2 231 µs | 6 434 µs | 2 537 µs | 2 239 µs |
-| Go | 2 818 µs | 2 624 µs | 6 926 µs | 3 238 µs | 2 656 µs |
-| TypeScript (Bun) | 8 342 µs | 8 349 µs | 25 834 µs | 10 493 µs | 3 937 µs |
-| Python | 12 959 µs | 11 640 µs | 168 688 µs | 27 064 µs | 10 663 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|
+| C | 2 024 µs | 1 956 µs | 6 391 µs | 2 270 µs | 2 045 µs | 2 015 µs |
+| Rust | 2 418 µs | 2 314 µs | 6 484 µs | 2 571 µs | 2 223 µs | 2 308 µs |
+| Go | 2 979 µs | 2 735 µs | 7 220 µs | 3 672 µs | 2 780 µs | 2 700 µs |
+| TypeScript (Bun) | 8 443 µs | 8 325 µs | 25 531 µs | 10 489 µs | 7 984 µs | 3 983 µs |
+| Python | 13 326 µs | 12 023 µs | 166 652 µs | 27 257 µs | 15 722 µs | 10 709 µs |
 
-Read that table for the runtimes, not the puzzles. Day 1 and day 2 spend more
+Read that table for the runtimes, not the puzzles. Days 1, 2 and 5 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
-machine's noise — a process number cannot tell those two puzzles apart. Day 3 is
+machine's noise — a process number cannot tell those puzzles apart. Day 3 is
 big enough to see: every language but Python spends more time solving than
 starting. Day 4 falls back under the start-up line again — 0.24 ms of Rust work
 inside a 2.5 ms process — because a period search over 24 KB is cheap once it is
-aimed at the right formulation. Start-up is `--help`, the same program doing
-nothing.
+aimed at the right formulation. Day 5 is the extreme case: 50 bytes of input, a
+few thousand button presses, 2 µs of Rust, so its whole column is the runtime
+clocking in for work. Start-up is `--help`, the same program doing nothing.
 
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.1 µs |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.6 µs |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.5 µs |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.0 µs |
 
 Day 3's and day 4's Python and Bun rows are best of 20, not 200: a solve is tens
 of milliseconds, and 200 of them would be a minute of waiting for the same answer.
+Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
+compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
+three buffers per solve cost another 3 µs on top of that — so all three are
+`static` here and none is allocated. Rust's `sort_unstable` and `Vec` are already
+what C had to write by hand, which is why the Rust row is the quicker one.
 
 **Only day 1's C row uses a different algorithm** (counting array, no sort), so
 its lead there is a data structure, not a compiler. Days 2 and 3 are the same
 walk in all five — day 3's only difference is what "is there a tree here" costs
 (a byte compare in the compiled four, a `Set` lookup in Bun, a tuple `set` in
 Python).
+
+Day 5 is the same walk in all five, with one thing a language chooses rather than
+the algorithm: rewriting digits is arithmetic in C and Rust (`% 10` and `place`)
+and string work everywhere else (`strings.ReplaceAll`, `str.replace`,
+`split(...).join(...)`), because that is what those languages make easy. At 2–5 µs
+a solve the choice does not show; the C row having the slower in-process time than
+Rust is the sort and the allocator, not the digits.
 
 Day 4 is the same two searches in all five languages, but two different ones
 *within* the day. One of those differences was measured and is not a language
@@ -107,6 +120,7 @@ accepted it.
 | 2 | Waypoint robot | ✔ | ✔ |
 | 3 | Misty forest | ✔ | ✔ |
 | 4 | Container barcodes | ✔ | ✔ |
+| 5 | Fancy microwave | pending | … |
 
 ## Layout
 

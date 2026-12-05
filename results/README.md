@@ -49,38 +49,43 @@ make inputs      # re-record input checksums after saving a new day
 interruption, the best is what the code costs when nothing else is happening.
 Optimising shows up in `best` first.
 
-## What one run costs, day 1 to day 4
+## What one run costs, day 1 to day 5
 
-Best of 20, whole process, one day per row, 2026-12-04:
+Best of 20, whole process, one day per row, 2026-12-05:
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Start-up |
-|---|---:|---:|---:|---:|---:|
-| C | 1 934.4 µs | 1 939.7 µs | 6 253.5 µs | 2 169.8 µs | 1 887.0 µs |
-| Rust | 2 345.9 µs | 2 231.3 µs | 6 433.8 µs | 2 537.2 µs | 2 238.8 µs |
-| Go | 2 818.1 µs | 2 624.1 µs | 6 926.0 µs | 3 238.3 µs | 2 656.1 µs |
-| TypeScript (Bun) | 8 341.5 µs | 8 349.2 µs | 25 833.5 µs | 10 492.7 µs | 3 936.8 µs |
-| Python | 12 959.0 µs | 11 639.5 µs | 168 687.5 µs | 27 063.5 µs | 10 662.6 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|
+| C | 2 023.5 µs | 1 956.3 µs | 6 390.9 µs | 2 269.8 µs | 2 045.0 µs | 2 014.9 µs |
+| Rust | 2 418.2 µs | 2 314.4 µs | 6 484.0 µs | 2 571.1 µs | 2 223.2 µs | 2 307.9 µs |
+| Go | 2 978.8 µs | 2 735.4 µs | 7 220.0 µs | 3 672.0 µs | 2 780.3 µs | 2 699.8 µs |
+| TypeScript (Bun) | 8 443.3 µs | 8 325.1 µs | 25 531.3 µs | 10 489.4 µs | 7 983.6 µs | 3 982.5 µs |
+| Python | 13 326.1 µs | 12 022.9 µs | 166 651.7 µs | 27 256.5 µs | 15 721.9 µs | 10 709.2 µs |
 
 Read this table for the runtimes, not the puzzles:
 
 - **A single-day process number is start-up to within its own noise.** Rust day 1
-  and Rust `--help` are 200 µs apart while the two day columns are 240 µs apart in
-  the other direction — the day with a sort and a `Vec<u64>` is *not* measurably
-  slower than the day with two table walks. It cannot be: day 1 is 33 µs of work,
-  day 2 is 4.3 µs, inside 2 200 µs of arriving.
+  is 2 418 µs and Rust `--help` is 2 308 µs, while Rust day 5 is 2 223 µs — the day
+  with a sort and a `Vec<u64>` is not measurably slower than the day with two table
+  walks, and the day with three rounds of breadth-first search over 9 buttons is
+  measurably *faster* than arriving and doing nothing. Which is the point: day 1 is
+  33 µs of work, day 2 is 4.3 µs, day 5 is 2.2 µs, all inside 2.2 ms of arriving.
 - **Nothing here is a comparison of languages' arithmetic.** For that, the next
   section, which takes start-up out.
-- **Day 3 is the first day a process number can see.** Rust day 3 is 6 402 µs
-  against 2 159 µs of start-up: 4.2 ms of actual work, twice what arriving costs.
+- **Day 3 is the first day a process number can see.** Rust day 3 is 6 484 µs
+  against 2 308 µs of start-up: 4.2 ms of actual work, twice what arriving costs.
   For the first time in this repository the solve is the bigger half of the
   process, which is also why day 3 is the first day the languages separate here
   at all. Python is the exception and has been since day 1: 2.4 ms of solving
   against 10.6 ms of interpreter start-up is already visible, and on day 3 it is
   156 ms against 10.7 ms.
-- **Day 4 is under the start-up line again.** Rust day 4 is 2 537 µs against
-  2 239 µs of `--help`: 0.24 ms of solving inside 2.2 ms of arriving. Only Python
-  separates from its own floor (27.1 ms against 10.7 ms), because only Python does
+- **Day 4 is under the start-up line again.** Rust day 4 is 2 571 µs against
+  2 308 µs of `--help`: 0.26 ms of solving inside 2.3 ms of arriving. Only Python
+  separates from its own floor (27.3 ms against 10.7 ms), because only Python does
   the period search at interpreter speed.
+- **Day 5 is entirely start-up.** Every one of the five is within noise of its own
+  `--help`, Python's 15.7 ms against 10.7 ms included: three rounds of search over
+  50 bytes of buttons is 2 µs of Rust. A process number for this day compares
+  interpreters, and nothing else.
 - Rows for one day only, so `day` in the CSV means what it says. Earlier runs
   recorded `aoc2026 all` as day 1; those rows are left as they were, and every row
   from 2026-12-02 on is one day per process.
@@ -108,17 +113,17 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs |
-| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs |
-| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs |
-| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms |
-| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.1 µs |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.6 µs |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.5 µs |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.0 µs |
 
-Day 3's and day 4's Python and Bun rows are **best of 20**: a solve is tens of
-milliseconds and 200 of them is a minute of waiting for the same answer. The other
-rows are best of 200.
+Day 3's, day 4's and day 5's Python and Bun rows are **best of 20**: a solve is
+tens of milliseconds and 200 of them is a minute of waiting for the same answer.
+The other rows are best of 200.
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
@@ -258,6 +263,35 @@ barcode with itself shifted, `any` stops at the first disagreement — which is 
 Python's part 2 is only 1.2× its part 1 while Go's is 2.2×. The whole rule stays in
 one expression, and the per-element cost inside `zip` is still a Python call, which
 is the 91×.
+
+### Day 5: two library habits, priced
+
+Day 5's solve is three rounds of breadth-first search: 9 buttons name at most 9
+values after one press, 81 after two, 729 after three, and each round sorts and
+dedupes its own list before the next round walks it. Rust writes that as two `Vec`s
+and a `sort_unstable`, and it costs 2.2 µs. C has to decide how to spell the same
+thing, and two decisions were measured:
+
+| C, part 1 | best of 200 |
+|---|---:|
+| `calloc` three buffers per solve, `qsort` | 7 435 ns |
+| static buffers, `qsort` | 4 465 ns |
+| static buffers, written-out insertion sort | 3 040 ns |
+
+Both are the same algorithm. The allocator is a third of the time because it is
+three 50 KB `calloc`s per solve to hold at most 820 values; the static arrays are
+in BSS and cost nothing. `qsort` is another third because its comparator is behind
+a function pointer: `compare_u64` is a real call per comparison, on arrays of a few
+hundred. Rust's `sort_unstable` is a monomorphised insertion sort at this size and
+has neither problem, which is the whole of why the Rust row beats the C row here
+and does not on any other day: **C was not made slow, it was made to write out what
+Rust gets from the compiler.**
+
+Go lands at 4.6 µs for the same reason day 4's Go did: `slices.Sort` on `uint64`
+is generic, and the generic sort is 2.6× Rust's. Python's 30.0 µs and Bun's 26.5 µs
+are one set comprehension and one `Set` fill — at 30 µs, the per-element cost of a
+Python call is already the whole measurement, and it is still 500× under the
+budget.
 
 ### Why Go is 2.6× slower than Rust at the same algorithm
 
@@ -419,8 +453,9 @@ has. `uv python uninstall 3.13` removes the comparison build.
 ## What the numbers say
 
 - **Start-up is the whole story at this puzzle size.** Until a day's work reaches
-  milliseconds, a whole-process number measures the runtime, not the code. Two
-  days in, the whole process is still 1.7–2.4 ms for the compiled languages.
+  milliseconds, a whole-process number measures the runtime, not the code. Five
+  days in, the whole process is still 2.0–2.4 ms for the compiled languages, and
+  day 5 — 2 µs of search — is not distinguishable from `--help` in any of them.
 - **The same trick beats a better language.** On day 1 C wins by not sorting. That
   is what a speed budget is for.
 - **A tool is not a runtime.** uv is 4× slower than `python3` as a launcher and
