@@ -127,7 +127,7 @@ accepted it.
 | 2 | Waypoint robot | ✔ | ✔ |
 | 3 | Misty forest | ✔ | ✔ |
 | 4 | Container barcodes | ✔ | ✔ |
-| 5 | Fancy microwave | ✔ | pending |
+| 5 | Fancy microwave | ✔ | ✔ |
 
 ## Layout
 
