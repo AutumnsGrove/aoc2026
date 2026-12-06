@@ -93,7 +93,9 @@ the puzzle would be ill-posed and the user needs to know.)
 
 ### 2. Solve part 1 in Rust
 
-Create `rust/src/days/dayNN.rs` with `pub fn part1(input: &[u8]) -> u64`, add
+Create `rust/src/days/dayNN.rs` with `pub fn part1(input: &[u8]) -> Answer`
+(`Answer::Number(x)`, or `Answer::Coords(x, y)` for a day that answers with a
+position), add
 `pub mod dayNN;` and one entry to `DAYS` in `rust/src/days/mod.rs`.
 
 Conventions that have been earning their keep:
@@ -184,7 +186,7 @@ push accepted.
 
 | | The idiom that makes it "that language" | The trap |
 |---|---|---|
-| **Rust** | `impl Iterator + '_` for a walk; `sort_unstable`; `Option<fn>` for an unsolved part | Function pointers in `DAYS` must match `fn(&[u8]) -> u64` exactly |
+| **Rust** | `impl Iterator + '_` for a walk; `sort_unstable`; `Option<fn>` for an unsolved part | Function pointers in `DAYS` must match `fn(&[u8]) -> Answer` exactly |
 | **C** | counting array in BSS, `static inline`, `unsigned` everywhere | `printf` placeholders must match the type (`%llu` for `unsigned long long`); clear only the range you used, not 4 MB |
 | **Go** | `slices.Sort`, `bool` flag instead of overloading, `if err != nil` | a byte-range loop with bounds checks costs ~1.3 ns/byte; Go's generic sort is ~2.6× Rust's |
 | **Python** | `Counter(bytes.split())` — let C do the looping | never loop in Python over characters; `most_common()[-3:]` needs the full sort |

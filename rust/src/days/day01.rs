@@ -18,6 +18,7 @@
 //! measurably faster on this input; see `results/README.md` for the numbers and
 //! for why the Rust side still sorts. If the bench ever says day 1 is the day
 //! that breaks the second, that is the change to make.
+use super::Answer;
 
 /// Parse the input into one `u64` per non-empty run of digits.
 ///
@@ -129,7 +130,7 @@ fn keep_bottom_three(bottom: &mut [(u64, usize); 3], candidate: (u64, usize)) {
     bottom[slot] = candidate;
 }
 
-pub fn part1(input: &[u8]) -> u64 {
+pub fn part1(input: &[u8]) -> Answer {
     let ids = sorted_ids(input);
 
     let mut top = [(0u64, 0usize); 3];
@@ -137,10 +138,10 @@ pub fn part1(input: &[u8]) -> u64 {
         keep_top_three(&mut top, run);
     }
 
-    top[0].0 * top[1].0 * top[2].0
+    Answer::Number(top[0].0 * top[1].0 * top[2].0)
 }
 
-pub fn part2(input: &[u8]) -> u64 {
+pub fn part2(input: &[u8]) -> Answer {
     let ids = sorted_ids(input);
 
     let mut bottom = [(0u64, usize::MAX); 3];
@@ -148,7 +149,7 @@ pub fn part2(input: &[u8]) -> u64 {
         keep_bottom_three(&mut bottom, run);
     }
 
-    bottom[0].0 * bottom[1].0 * bottom[2].0
+    Answer::Number(bottom[0].0 * bottom[1].0 * bottom[2].0)
 }
 
 #[cfg(test)]

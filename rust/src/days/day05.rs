@@ -15,6 +15,7 @@
 //! that would overflow does nothing, which caps the search at 10 000 values — so
 //! "any number of presses" is a finite graph walk with 10 000 nodes, and it is
 //! still only 9 220 of them that the input actually reaches.
+use super::Answer;
 
 /// One button, with its number(s) already parsed out of the text.
 ///
@@ -212,8 +213,8 @@ fn reachable(input: &[u8], presses: usize) -> Vec<u64> {
 }
 
 /// Every number reachable in at most three presses, counted once each.
-pub fn part1(input: &[u8]) -> u64 {
-    reachable(input, 3).iter().sum()
+pub fn part1(input: &[u8]) -> Answer {
+    Answer::Number(reachable(input, 3).iter().sum())
 }
 
 /// The most digits the screen can show, as a count of values: 0 to 9999.
@@ -258,8 +259,8 @@ fn explore(buttons: &[Button]) -> Vec<u64> {
 }
 
 /// Every number reachable in any number of presses, counted once each.
-pub fn part2(input: &[u8]) -> u64 {
-    explore(&parse(input)).iter().sum()
+pub fn part2(input: &[u8]) -> Answer {
+    Answer::Number(explore(&parse(input)).iter().sum())
 }
 
 #[cfg(test)]

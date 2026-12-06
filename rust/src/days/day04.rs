@@ -21,6 +21,7 @@
 //! conflicting pair sits a multiple of `L` apart. Then `L` is rejected by its own
 //! conflict, or the first multiple that has one, instead of by re-walking all
 //! twenty thousand bytes.
+use super::Answer;
 
 /// One bit per color, and zero for `?` (or anything else unreadable).
 ///
@@ -94,7 +95,7 @@ fn shortest(barcode: &[u8], masks: &mut [u8]) -> u64 {
 }
 
 /// Total instructions for every barcode in the list.
-pub fn part1(input: &[u8]) -> u64 {
+pub fn part1(input: &[u8]) -> Answer {
     // Longest line first, so the scratch space is big enough for all of them.
     let longest = input
         .split(|&byte| byte == b'\n')
@@ -115,7 +116,7 @@ pub fn part1(input: &[u8]) -> u64 {
         total += shortest(line, &mut masks);
     }
 
-    total
+    Answer::Number(total)
 }
 
 /// Is there a pair of known, *different* colors exactly `distance` apart?
@@ -150,7 +151,7 @@ fn conflicts(barcode: &[u8], distance: usize) -> bool {
 /// The search still walks `L` upwards and stops at the first valid one, but the
 /// rejection is cheap: a period is usually killed by its own conflict or by the
 /// first multiple, which is why this is milliseconds and not seconds.
-pub fn part2(input: &[u8]) -> u64 {
+pub fn part2(input: &[u8]) -> Answer {
     let mut barcode: Vec<u8> = Vec::with_capacity(input.len());
     for &byte in input {
         if byte != b'\n' && byte != b'\r' {
@@ -160,7 +161,7 @@ pub fn part2(input: &[u8]) -> u64 {
 
     let length = barcode.len();
     if length == 0 {
-        return 0;
+        return Answer::Number(0);
     }
 
     let mut memo = vec![0u8; length + 1];
@@ -190,12 +191,12 @@ pub fn part2(input: &[u8]) -> u64 {
         }
 
         if fits {
-            return period as u64;
+            return Answer::Number(period as u64);
         }
     }
 
     // Unreachable: `L = n` puts every position in a class of its own.
-    length as u64
+    Answer::Number(length as u64)
 }
 
 #[cfg(test)]

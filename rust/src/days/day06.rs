@@ -3,25 +3,28 @@
 //!
 //! Each line is `light-neighbour,neighbour,...` and connections have no
 //! direction, so the input is an undirected graph. The Elves call it a grid
-//! because that is what the wires physically make; the job is to find the light
-//! in the exact middle of that grid without ever drawing it.
+//! because that is what the wires physically make; the job is to find where each
+//! light sits in that grid without ever drawing it.
 //!
 //! The graph *is* a square grid, and a square grid can be recognised from one
 //! fact: only the four corners touch exactly two lights. Everything on an edge
-//! (not at a corner) touches three, and everything inside touches four. So the
-//! middle light is found with two breadth-first searches and no coordinates at
-//! all:
+//! (not at a corner) touches three, and everything inside touches four. Two
+//! breadth-first searches from a corner are then enough to give every light a
+//! `(row, column)`, with no drawing anywhere:
 //!
-//! - A breadth-first search from one corner finds the corner diagonally across
-//!   from it, at distance `2 * m` where the grid is `m + 1` lights on a side.
+//! - From one corner, the corner diagonally across it is `2m` steps away, where
+//!   the grid is `m + 1` lights on a side.
 //! - The corner *beside* the first one is the corner at distance `m`.
-//! - The only light at distance `m` from both of those corners is the middle
-//!   one: the first says `row + column == m`, the second says `row - column == 0`,
-//!   and together they say `(m/2, m/2)`.
+//! - A light's distance from the first corner is `row + column`, and from the
+//!   corner beside it `row + (m - column)`. Two equations, two unknowns.
 //!
-//! `m` has to be even for that light to exist, which is the same statement as
-//! "the grid has an odd number of lights on a side" — the puzzle asking for *the*
-//! middle light is what tells us it does.
+//! That frame is one of eight equally good ones — nothing in the wires says which
+//! way up the grid is, or which corner is which. Part 1 does not care: the middle
+//! light is at `(m/2, m/2)` in every frame. Part 2 does, and the answer is the
+//! eight `SYMMETRIES` below: the three lights the puzzle pins down are enough to
+//! pick exactly one of them, plus where the grid sits.
+
+use super::Answer;
 
 /// The wiring diagram, as adjacency lists in one flat array.
 ///
@@ -46,8 +49,8 @@ struct Wires {
 fn parse(input: &[u8]) -> Vec<u32> {
     let mut wires = Vec::with_capacity(input.len() / 3);
 
-    // The number being read, and the light whose neighbour list we are in. IDs
-    // are positive, so `0` means "no number in hand yet".
+    // The number being read, and the light whose line we are on. IDs are
+    // positive, so `0` means "no number in hand yet".
     let mut number = 0u32;
     let mut light = 0u32;
 
@@ -149,36 +152,139 @@ fn distances(wires: &Wires, from: u32, dist: &mut [u32]) -> u32 {
     furthest
 }
 
-/// The ID of the light in the exact middle of the grid.
-pub fn part1(input: &[u8]) -> u64 {
-    let wires = layout(&parse(input));
-    let lights = (wires.starts.len() - 1) as u32;
+/// The grid in its own coordinates, before it has been flipped or turned.
+struct Board {
+    /// `(row, column)` for each light, indexed by ID. `(-1, -1)` means the input
+    /// never mentions that ID — no real coordinate is negative.
+    coords: Vec<(i64, i64)>,
+    /// Corner to opposite corner, in steps: `2m` for `m + 1` lights on a side.
+    across: i64,
+}
 
-    let mut dist = vec![u32::MAX; lights as usize];
-    let mut from_beside = vec![u32::MAX; lights as usize];
+/// Give every light a `(row, column)` in a frame the corners define.
+///
+/// Both parts want this, so it is one function they share: the puzzle's two
+/// questions are "which light is in the middle" and "where does this one land",
+/// and both are questions about the same board.
+fn board(input: &[u8]) -> Board {
+    let wires = layout(&parse(input));
+    let lights = wires.starts.len() - 1;
+
+    let mut from_first = vec![u32::MAX; lights];
+    let mut from_beside = vec![u32::MAX; lights];
 
     // A light touching exactly two others is a corner of the square.
-    let corners: Vec<u32> = (0..lights).filter(|&id| degree(&wires, id) == 2).collect();
+    let corners: Vec<u32> = (0..lights as u32)
+        .filter(|&id| degree(&wires, id) == 2)
+        .collect();
     assert_eq!(corners.len(), 4, "the wires do not form a square grid");
 
-    let corner = corners[0];
-    let opposite = distances(&wires, corner, &mut dist);
-
-    // Across the grid is `m + m`; along one side is `m`.
-    let m = dist[opposite as usize] / 2;
+    let first = corners[0];
+    let far = distances(&wires, first, &mut from_first);
+    let across = i64::from(from_first[far as usize]);
+    let m = across / 2;
 
     let beside = *corners
         .iter()
-        .find(|&&id| id != corner && dist[id as usize] == m)
+        .find(|&&id| id != first && i64::from(from_first[id as usize]) == m)
         .expect("no corner beside the first one");
-
     distances(&wires, beside, &mut from_beside);
 
-    let middle = (0..lights)
-        .find(|&id| dist[id as usize] == m && from_beside[id as usize] == m)
+    let mut coords = vec![(-1, -1); lights];
+    for (id, at) in coords.iter_mut().enumerate() {
+        if from_first[id] == u32::MAX {
+            continue;
+        }
+
+        // `row + column` plus `row + (m - column)` is `2 * row + m`.
+        let sum = i64::from(from_first[id]) + i64::from(from_beside[id]);
+        let row = (sum - m) / 2;
+        *at = (row, i64::from(from_first[id]) - row);
+    }
+
+    Board { coords, across }
+}
+
+/// The eight ways to turn a square over and around, as
+/// `(swap the axes?, sign of the first, sign of the second)`.
+///
+/// Four rotations and four reflections is the whole list: nothing else maps a
+/// square grid onto itself, so these are the only orientations the grid can be
+/// in before the puzzle tells us which way is up.
+const SYMMETRIES: [(bool, i64, i64); 8] = [
+    (false, 1, 1),
+    (false, 1, -1),
+    (false, -1, 1),
+    (false, -1, -1),
+    (true, 1, 1),
+    (true, 1, -1),
+    (true, -1, 1),
+    (true, -1, -1),
+];
+
+/// One of those eight, applied to a position.
+fn turn(swap: bool, first_sign: i64, second_sign: i64, at: (i64, i64)) -> (i64, i64) {
+    let (row, column) = at;
+    if swap {
+        (first_sign * column, second_sign * row)
+    } else {
+        (first_sign * row, second_sign * column)
+    }
+}
+
+/// Where light `wanted` lands once the grid is oriented so that lights 1, 2 and 3
+/// sit on `anchors`.
+///
+/// One anchor is enough to place the grid once the turn is chosen — it fixes the
+/// shift — and the other two are what choose the turn: only one of the eight puts
+/// all three lights where the puzzle says they go.
+fn orient(board: &Board, wanted: usize, anchors: [(i64, i64); 3]) -> (i64, i64) {
+    for &(swap, first_sign, second_sign) in &SYMMETRIES {
+        let lands = |light: usize| turn(swap, first_sign, second_sign, board.coords[light]);
+
+        let first = lands(1);
+        let shift = (anchors[0].0 - first.0, anchors[0].1 - first.1);
+
+        let placed = |light: usize| {
+            let (row, column) = lands(light);
+            (row + shift.0, column + shift.1)
+        };
+
+        if placed(2) == anchors[1] && placed(3) == anchors[2] {
+            return placed(wanted);
+        }
+    }
+
+    panic!("no orientation puts lights 1, 2 and 3 where the puzzle says");
+}
+
+/// The ID of the light in the exact middle of the grid.
+pub fn part1(input: &[u8]) -> Answer {
+    let board = board(input);
+
+    // `across` is `2m`, so the middle light is at `(m/2, m/2)`. It exists because
+    // the puzzle asks for *the* middle light, which is only true for an odd
+    // number of lights on a side, which is the same as `m` being even.
+    let middle = board.across / 4;
+    let light = (0..board.coords.len())
+        .find(|&id| board.coords[id] == (middle, middle))
         .expect("the grid has no middle light");
 
-    middle as u64
+    Answer::Number(light as u64)
+}
+
+/// The three coordinates part 2 pins down: light 1 at 47,30, light 2 at 29,59 and
+/// light 3 at 56,35.
+const ANCHORS: [(i64, i64); 3] = [(47, 30), (29, 59), (56, 35)];
+
+/// Which light part 2 asks for. It is the one ID past the dense block of 1 to
+/// 1680, which is how this input makes you read the whole grid to answer.
+const WANTED: usize = 2026;
+
+/// The coordinates of light 2026 once the grid is the right way up.
+pub fn part2(input: &[u8]) -> Answer {
+    let (first, second) = orient(&board(input), WANTED, ANCHORS);
+    Answer::Coords(first, second)
 }
 
 #[cfg(test)]
@@ -196,10 +302,71 @@ mod tests {
     /// ```
     const EXAMPLE: &[u8] = b"7-8\n6-9,8\n1-4,6\n5-7,6,2\n9-2,4\n3-1\n8-3\n";
 
+    /// Part 2's worked example: the same grid, with light 1 at 11,20, light 2 at
+    /// 10,22 and light 3 at 12,20 — which puts light 7 at 12,22.
+    const EXAMPLE_ANCHORS: [(i64, i64); 3] = [(11, 20), (10, 22), (12, 20)];
 
     #[test]
     fn the_worked_example_puts_6_in_the_middle() {
         assert_eq!(part1(EXAMPLE), 6);
+    }
+
+    #[test]
+    fn the_worked_example_orients_light_7_to_12_22() {
+        let board = board(EXAMPLE);
+        assert_eq!(orient(&board, 7, EXAMPLE_ANCHORS), (12, 22));
+    }
+
+    #[test]
+    fn the_frame_puts_a_corner_at_the_origin() {
+        // The frame is whichever corner the input lists first, so this pins the
+        // arithmetic rather than one particular choice: 2 is that corner, 3 is
+        // the far one, and 6 is still the middle.
+        let board = board(EXAMPLE);
+
+        assert_eq!(board.across, 4);
+        assert_eq!(board.coords[2], (0, 0));
+        assert_eq!(board.coords[3], (2, 2));
+        assert_eq!(board.coords[6], (1, 1));
+
+        // Every light gets a distinct cell inside the three-by-three square.
+        // Index 0 is not a light: the smallest ID in the input is 1.
+        let mut cells: Vec<(i64, i64)> = board.coords[1..].to_vec();
+        cells.sort_unstable();
+        assert_eq!(
+            cells,
+            (0..3)
+                .flat_map(|row| (0..3).map(move |column| (row, column)))
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn one_of_the_eight_orientations_puts_the_three_anchors_there() {
+        // Not just "an orientation was found": exactly one is possible, which is
+        // what makes the answer well defined at all.
+        let board = board(EXAMPLE);
+        let mut fits = 0;
+
+        for &(swap, first_sign, second_sign) in &SYMMETRIES {
+            let place = |light: usize| turn(swap, first_sign, second_sign, board.coords[light]);
+
+            let first = place(1);
+            let shift = (
+                EXAMPLE_ANCHORS[0].0 - first.0,
+                EXAMPLE_ANCHORS[0].1 - first.1,
+            );
+            let at = |light: usize| {
+                let (row, column) = place(light);
+                (row + shift.0, column + shift.1)
+            };
+
+            if at(2) == EXAMPLE_ANCHORS[1] && at(3) == EXAMPLE_ANCHORS[2] {
+                fits += 1;
+            }
+        }
+
+        assert_eq!(fits, 1);
     }
 
     #[test]
@@ -243,8 +410,8 @@ mod tests {
         let wires = layout(&parse(EXAMPLE));
         let mut dist = vec![u32::MAX; wires.starts.len() - 1];
 
-        // From the top-left corner: the far corner is four steps away, and the
-        // middle is two steps whichever way you go.
+        // From the top-left corner as drawn: the far corner is four steps away,
+        // and the middle is two steps whichever way you go.
         let far = distances(&wires, 4, &mut dist);
         assert_eq!(far, 7);
         assert_eq!(dist[7], 4);

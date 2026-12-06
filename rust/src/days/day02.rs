@@ -20,6 +20,7 @@
 //! 3, 2, 1 belong to the colours `at`, `at-1`, `at-2`, ... in that order. So the
 //! greedy choice is never a table lookup over all six candidates — it is the
 //! first colour going backwards that still has a letter left.
+use super::Answer;
 
 /// Colour index of every byte, `6` meaning "not a colour, skip it".
 ///
@@ -73,8 +74,8 @@ fn total_distance(input: &[u8]) -> u64 {
     total
 }
 
-pub fn part1(input: &[u8]) -> u64 {
-    total_distance(input)
+pub fn part1(input: &[u8]) -> Answer {
+    Answer::Number(total_distance(input))
 }
 
 /// How many of each colour the program contains.
@@ -97,7 +98,7 @@ fn count_colours(input: &[u8]) -> [u32; 6] {
 /// happens to be optimal. Brute force over every distinct permutation of 400
 /// random programs up to eight instructions long never beat it; the check is
 /// recorded in `results/README.md`.
-pub fn part2(input: &[u8]) -> u64 {
+pub fn part2(input: &[u8]) -> Answer {
     let mut counts = count_colours(input);
     let letters: u32 = counts.iter().sum();
 
@@ -119,7 +120,7 @@ pub fn part2(input: &[u8]) -> u64 {
         at = to;
     }
 
-    total
+    Answer::Number(total)
 }
 
 #[cfg(test)]

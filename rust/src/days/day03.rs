@@ -7,6 +7,7 @@
 //! The whole puzzle is one observation: a square is named by its top-left corner
 //! and its side, so the search is `side`, then row, then column — not "every four
 //! trees", which would be a hundred million combinations for a map this size.
+use super::Answer;
 
 /// A tree, as the input spells it. Ground is simply "not this byte".
 const TREE: u8 = b'#';
@@ -42,7 +43,7 @@ fn dimensions(input: &[u8]) -> (usize, usize, usize) {
 
 /// Every grid-aligned square on the map: pick the side, the top row, the left
 /// column.
-pub fn part1(input: &[u8]) -> u64 {
+pub fn part1(input: &[u8]) -> Answer {
     let (width, height, stride) = dimensions(input);
 
     let mut squares = 0u64;
@@ -66,7 +67,7 @@ pub fn part1(input: &[u8]) -> u64 {
         }
     }
 
-    squares
+    Answer::Number(squares)
 }
 
 /// Every square at any rotation, which is part 1 plus the tilted ones.
@@ -80,7 +81,7 @@ pub fn part1(input: &[u8]) -> u64 {
 /// Every square has four sides, so this counts each one four times. Dividing by
 /// four at the end is cheaper than deduplicating: no set, no sort, no corner
 /// ordering to get right.
-pub fn part2(input: &[u8]) -> u64 {
+pub fn part2(input: &[u8]) -> Answer {
     let (width, height, stride) = dimensions(input);
 
     // `isize` because a rotated corner can land off the left or top edge, which
@@ -123,7 +124,7 @@ pub fn part2(input: &[u8]) -> u64 {
         }
     }
 
-    corners / 4
+    Answer::Number(corners / 4)
 }
 
 #[cfg(test)]

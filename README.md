@@ -34,15 +34,16 @@ day, in all four languages: the same puzzle, the same rule, the same clock, to s
 what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
-Every day, whole process, best of 20 runs (Apple M2, 2026-12-05):
+Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
+2026-12-06 — see the note about the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -54,19 +55,25 @@ turns up, which is small enough that Rust and C are still inside their start-up
 noise while Go, Bun and Python now stand clear of theirs. Start-up is `--help`,
 the same program doing nothing.
 
+Day 6's column was measured while the machine was busy — load average between 5
+and 8, with a system daemon holding a core at 99 % — so treat it as roughly 30 %
+pessimistic and re-record it when the laptop is quiet. It was not moved by hand:
+a number in this table is what a command printed, load average and all.
+
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms |
 
-Day 3's, day 4's and day 5's Python and Bun rows are best of 20, not 200: a solve
-is milliseconds to tens of them, and 200 of them would be a minute of waiting for
-the same answer.
+Day 3's, day 4's, day 5's and day 6's Python and Bun rows are best of 20, not 200:
+a solve is milliseconds to tens of them, and 200 of them would be a minute of
+waiting for the same answer. Day 6's whole row was measured on a busy machine, for
+the reason in the note above.
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -91,6 +98,25 @@ not as what Go costs. The same text handling in Bun and Python gives 1.8 ms and
 10.9 ms. C's part 1 row is also slower than Rust's for the reasons in
 [`results/README.md`](results/README.md): a static buffer and a written-out
 insertion sort, which Rust gets from `Vec` and `sort_unstable`.
+
+Day 6 is the first day whose **answer is not a number**: part 2 asks for a pair of
+coordinates. `AGENTS.md` says to change the day signature deliberately rather than
+let `String` creep into the registry, so the registry now holds
+`fn(&[u8]) -> Answer` — `Answer::Number(u64)` every day but one, and
+`Answer::Coords(i64, i64)` here — and `main.rs` still formats an answer with one
+`{}`. All five implementations do the same thing: read the wires into adjacency
+lists, run two breadth-first searches from a corner to give every light a
+`(row, column)`, then pick which of the eight ways up the grid the three anchored
+lights say it is.
+
+C beats Rust here — 51.9 µs against 67.0 µs on part 2 — and unlike day 1 the gap is
+not a data structure: it is the allocator. Rust's solve builds about 110 KB of
+`Vec`s (the wire pairs, offsets, cursor, edges, two distance maps, the queue, the
+coordinates) and all of it is allocated and zeroed per call; C's buffers are
+`static` BSS and cost nothing. It was not chased, for two honest reasons: 2 × 70 µs
+is 0.14 ms of a 1 000 ms budget, and a machine at load average 5 cannot resolve a
+15 µs gap anyway. Start with the simplest version, measure, and optimise only what
+the budget is short of.
 
 Day 4 is the same two searches in all five languages, but two different ones
 *within* the day. One of those differences was measured and is not a language

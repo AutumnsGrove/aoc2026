@@ -1,9 +1,10 @@
 //! Day registry.
 //!
 //! Each day is a module in this folder exposing `part1` and (once solved)
-//! `part2`. Both take the raw input bytes and return the answer as a `u64`;
-//! `&[u8]` rather than `&str` because puzzle input is ASCII and the fastest
-//! parser is one that never re-validates what it already trusts.
+//! `part2`. Both take the raw input bytes and return an `Answer` — a number on
+//! every day but one, a pair of coordinates on day 6 — over `&[u8]` rather than
+//! `&str` because puzzle input is ASCII and the fastest parser is one that never
+//! re-validates what it already trusts.
 //!
 //! Parts stay separate functions. If a later tuning pass can share work between
 //! the two, the module grows its own `solve` and the registry changes then —
@@ -16,11 +17,59 @@ pub mod day04;
 pub mod day05;
 pub mod day06;
 
+use std::fmt;
+
+/// One part's answer.
+///
+/// Every part returned a plain `u64` until day 6 asked for a pair of
+/// coordinates. `AGENTS.md` says to change the signature deliberately when a day
+/// genuinely needs something other than a number, rather than let conversion
+/// creep into every day — so an answer is now one of the two things a puzzle can
+/// actually ask for, and the printing code stays a single `{}`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Answer {
+    /// The usual case: one number.
+    Number(u64),
+    /// A position, printed the way the puzzle asks for it: `47,30`, no space.
+    Coords(i64, i64),
+}
+
+impl fmt::Display for Answer {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Answer::Number(value) => write!(f, "{value}"),
+            Answer::Coords(first, second) => write!(f, "{first},{second}"),
+        }
+    }
+}
+
+/// So a test can keep saying `assert_eq!(part1(EXAMPLE), 4268)` and mean it.
+///
+/// A `Coords` answer is never equal to a number, which is the honest answer:
+/// there is no number it is secretly encoding.
+impl PartialEq<u64> for Answer {
+    fn eq(&self, other: &u64) -> bool {
+        matches!(self, Answer::Number(value) if value == other)
+    }
+}
+
+/// And `assert!(part2(program) <= 6 * program.len() as u64)`.
+impl PartialOrd<u64> for Answer {
+    fn partial_cmp(&self, other: &u64) -> Option<std::cmp::Ordering> {
+        match self {
+            Answer::Number(value) => value.partial_cmp(other),
+            // No order to give: a position is not less than or greater than a
+            // count, it is a different kind of thing.
+            Answer::Coords(..) => None,
+        }
+    }
+}
+
 /// One solved day. `part2` is `None` until the code is written.
 pub struct Day {
     pub number: u8,
-    pub part1: fn(&[u8]) -> u64,
-    pub part2: Option<fn(&[u8]) -> u64>,
+    pub part1: fn(&[u8]) -> Answer,
+    pub part2: Option<fn(&[u8]) -> Answer>,
 }
 
 /// Every implemented day, in order. Adding a day means adding one line here.
@@ -53,10 +102,9 @@ pub const DAYS: &[Day] = &[
     Day {
         number: 6,
         part1: day06::part1,
-        part2: None,
+        part2: Some(day06::part2),
     },
 ];
-
 /// Look a day up by number, with an error worth reading.
 pub fn find(number: u8) -> Result<&'static Day, String> {
     DAYS.iter()

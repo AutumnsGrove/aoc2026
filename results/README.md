@@ -8,9 +8,11 @@ reading the same puzzle five ways is the lesson. So this file is about day 1
 (where the runtime questions were asked and answered), day 2 (where the clock was
 too coarse to see the work), day 3 (the first puzzle big enough to separate the
 languages), day 4 (the first day where the algorithm changed *inside* the puzzle,
-and where a `switch` was measured to be worth 85 µs) and day 5 (C's `qsort` and
+and where a `switch` was measured to be worth 85 µs), day 5 (C's `qsort` and
 `calloc` priced against plain C, then a part 2 big enough — 238 µs of Rust — that
-three of the five languages stop hiding inside their start-up).
+three of the five languages stop hiding inside their start-up) and day 6 (the first
+answer that is not a number, and the first day C beats Rust on the allocator rather
+than on the algorithm).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -51,17 +53,20 @@ make inputs      # re-record input checksums after saving a new day
 interruption, the best is what the code costs when nothing else is happening.
 Optimising shows up in `best` first.
 
-## What one run costs, day 1 to day 5
+## What one run costs, day 1 to day 6
 
-Best of 20, whole process, one day per row, 2026-12-05:
+Best of 20, whole process, one day per row. Days 1 to 5 on 2026-12-05, day 6 and
+a fresh start-up row on 2026-12-06 with the machine at load average 5 to 8 — see
+[Noise](#noise). The start-up column stays the 2026-12-05 one so that it belongs
+to the same session as the days beside it.
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 10 607.7 µs |
 
 Read this table for the runtimes, not the puzzles:
 
@@ -118,17 +123,18 @@ puzzle is 0.6 % of it.
 Best of 200, the puzzle alone. Day 1 each part does its own parse; day 2 is one
 pass over the bytes.
 
-| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.3 µs | 250.6 µs |
-| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs | 238.3 µs |
-| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.4 µs | 1.19 ms |
-| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms |
-| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms |
+| Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.3 µs | 250.6 µs | 60.5 µs | 51.9 µs |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs | 238.3 µs | 69.7 µs | 67.0 µs |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms |
 
-Day 3's, day 4's and day 5's Python and Bun rows are **best of 20**: a solve is
-tens of milliseconds and 200 of them is a minute of waiting for the same answer.
-The other rows are best of 200.
+Day 3's, day 4's, day 5's and day 6's Python and Bun rows are **best of 20**: a
+solve is tens of milliseconds and 200 of them is a minute of waiting for the same
+answer. The other rows are best of 200. Day 6's whole row was measured with the
+machine at load average 5 to 8; see [Noise](#noise).
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
@@ -333,6 +339,57 @@ lookups and 83 000 string allocations, and it is within 3 ms of *four* days of
 Python start-up — the reason a Python yardstick was never going to be judged on the
 process clock.
 
+### Day 6: the first answer that is not a number
+
+Day 6 is the first day whose answer is a position, `33,51`, and that is the only
+structural thing about it. Every day up to day 5 could return a `u64`; this one
+cannot, so `rust/src/days/mod.rs` grew
+
+```rust
+pub enum Answer {
+    Number(u64),
+    Coords(i64, i64),
+}
+```
+
+and the registry's `fn(&[u8]) -> u64` became `fn(&[u8]) -> Answer`. `AGENTS.md`
+asked for exactly that: change the day signature deliberately once, rather than
+let `String` or a packed number leak into every day and every yardstick. Printing
+did not change — `Answer` implements `Display`, so `main.rs` still writes one
+`{}` — and days 1 to 5 only wrap their final expression in `Answer::Number`.
+
+The algorithm is the same in all five: the wiring is an undirected graph that is a
+square grid, only its four corners touch exactly two lights, so two breadth-first
+searches from a corner give every light a `(row, column)` — distance from one
+corner is `row + column`, distance from the corner beside it is
+`row + (m - column)`. Part 2 then tries the eight ways to turn a square (four
+rotations, four reflections) plus a shift, and exactly one of them puts lights 1,
+2 and 3 on the coordinates the puzzle pins. There is no drawing anywhere, and the
+whole 41×41 board is 1 681 lights and 3 280 wires.
+
+The part that is a language result:
+
+| | part 1 | part 2 |
+|---|---:|---:|
+| C | 60 450 ns | 51 850 ns |
+| Rust | 69 710 ns | 66 960 ns |
+| Go | 84 959 ns | 84 917 ns |
+
+C is ahead of Rust by about 15 µs, and unlike day 1 that is **not** a data
+structure — both use the same counting-sort adjacency list and the same two
+searches. It is the allocator. A Rust solve builds roughly 110 KB of `Vec`s per
+call (wire pairs, offsets, cursor, edges, two distance maps, the queue, the
+coordinates) and every one is allocated and zeroed; C's buffers are `static` BSS,
+handed over already zeroed by the OS, and cost nothing per solve. Day 5's C notes
+priced the same effect from the other side: three `calloc`s per solve cost 3 µs
+where static buffers cost nothing.
+
+That gap was **left alone on purpose**. 2 × 70 µs is 0.14 ms of the 1 000 ms
+budget, so nothing is short; and the machine was at load average 5 to 8 when this
+was measured, which cannot resolve 15 µs anyway. If it ever needs chasing, the
+first move is to parse the wire pairs straight into the adjacency arrays (two
+passes over 21 KB) and skip the 26 KB intermediate.
+
 ### Why Go is 2.6× slower than Rust at the same algorithm
 
 Measured separately, because a number nobody can explain is a number to distrust:
@@ -518,6 +575,13 @@ Repeated runs of the *same* binary on the same input drifted by 7 % to 15 %
 depending on the moment — a laptop, not a benchmark rig. So:
 
 - Differences under ~10 % are not a result. Do not report them as one.
+- **Day 6 was recorded on a loaded machine.** `uptime` said load average 5.2 to
+  8.8 while day 6's rows went into `timings.csv`, with `BTLEServer` holding a core
+  at 99 %. Those rows are real measurements of a real run, so they stay in the log
+  and in the tables above — but they are roughly 30 % pessimistic against days 1
+  to 5, which were recorded on a quiet machine, and the day 6 section says so at
+  the number. Re-record day 6 with `tools/record.sh 06` when the laptop is idle and
+  the log will read the difference.
 - `best` is the value to compare; `median` is context.
 - A change has to show up as a bigger gap than the drift before it earns a commit
   message claiming it.

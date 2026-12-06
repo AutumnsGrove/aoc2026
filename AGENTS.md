@@ -100,7 +100,7 @@ results/              timings.csv, ANSWERS.md, and the README explaining both
 inputs/               dayNN.txt, gitignored; see inputs/README.md
 ```
 
-Adding a day is: write `rust/src/days/dayNN.rs` with `pub fn part1(&[u8]) -> u64`,
+Adding a day is: write `rust/src/days/dayNN.rs` with `pub fn part1(&[u8]) -> Answer`,
 add `pub mod dayNN;`, add one entry to `DAYS` — then the same day in the four
 other languages, and its number to `YDAYS` at the top of the `Makefile`. No new
 make targets: `make c`, `make test`, `make inner`, `make compare` and `make
@@ -112,8 +112,11 @@ results` all pick the new day up.
   keep none. Every crate pulled in is compile time, a supply-chain surface, and a
   layer between the code and the machine. Speed here comes from knowing what the
   code does, not from a fast library.
-- **Answers are `u64`.** If a day ever genuinely needs text, change the day
-  signature deliberately rather than sprinkling `String` through the registry.
+- **An answer is an `Answer`.** `Answer::Number(u64)` is every day but one.
+  Day 6 part 2 asked for a pair of coordinates and got `Answer::Coords(i64, i64)`
+  — the deliberate signature change this rule existed to make room for, made once
+  in `days/mod.rs` instead of sprinkling `String` through the registry. A new kind
+  of answer grows the enum; `main.rs` still formats with one `{}`.
 - **Input is `&[u8]`, not `&str`.** Puzzle input is ASCII. Counting bytes and
   parsing digits by hand avoids UTF-8 validation of data that is already known
   to be valid, and avoids `lines()` iterator overhead in hot loops.
