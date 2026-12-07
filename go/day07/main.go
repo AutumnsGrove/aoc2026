@@ -29,6 +29,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"strings"
@@ -224,6 +225,178 @@ func part1(raw []byte) (int, int) {
 	return found.x, found.y
 }
 
+// part2 is the coordinates of the X, out of the linear system the rules make.
+//
+// The sweep in part 1 cannot get there: every rule around X has two unknowns, so
+// no rule can be turned around on its own. Together they are still equations, so
+// the document becomes `A x = b` and Gauss-Jordan solves it. Only the locations
+// the rules connect to X belong in the matrix — the document is 92 separate
+// graphs, and the rest is the "extra unrelated instructions" — and both
+// coordinates share one elimination, because the coefficients are the same and
+// only the answers differ.
+//
+// Two guards keep `float64` honest: X's row must have no free column left in it
+// (that is what "the instructions determine this location" means), and the answer
+// must land on a whole number.
+func part2(raw []byte) (int, int) {
+	d := parse(raw)
+
+	// Which locations the rules connect: union-find over name rows, because
+	// "connected" is exactly the test for belonging to this system.
+	parent := make([]int, len(d.names))
+	for i := range parent {
+		parent[i] = i
+	}
+	var find func(int) int
+	find = func(name int) int {
+		for parent[name] != name {
+			parent[name] = parent[parent[name]]
+			name = parent[name]
+		}
+		return name
+	}
+	join := func(a, b int) {
+		a, b = find(a), find(b)
+		if a != b {
+			parent[a] = b
+		}
+	}
+
+	for _, r := range d.rules {
+		switch r.kind {
+		case offset:
+			join(r.name, r.other)
+		case midway:
+			join(r.name, r.other)
+			join(r.name, r.second)
+		}
+	}
+
+	wanted, named := d.rows["X"]
+	if !named {
+		fmt.Fprintln(os.Stderr, "the instructions never mention X")
+		os.Exit(1)
+	}
+
+	root := find(wanted)
+	column := make([]int, len(d.names))
+	for i := range column {
+		column[i] = -1
+	}
+	width := 0
+	for name := range d.names {
+		if find(name) == root {
+			column[name] = width
+			width++
+		}
+	}
+
+	matrix := make([][]float64, 0, len(d.rules))
+	for _, r := range d.rules {
+		here := column[r.name]
+		if here < 0 {
+			continue // another component: not this system
+		}
+
+		row := make([]float64, width+2)
+
+		switch r.kind {
+		case anchored:
+			row[here] = 1
+			row[width] = float64(r.dx)
+			row[width+1] = float64(r.dy)
+		case offset:
+			row[here] = 1
+			row[column[r.other]] = -1
+			row[width] = float64(r.dx)
+			row[width+1] = float64(r.dy)
+		case midway:
+			row[here] = 2
+			row[column[r.other]] = -1
+			row[column[r.second]] = -1
+		}
+
+		matrix = append(matrix, row)
+	}
+
+	// Gauss-Jordan with column pivoting. The rows are dense but almost entirely
+	// zeros, so the `if` inside the row loop skips nearly all the work: that
+	// sparsity, not the size, is what makes this milliseconds instead of seconds.
+	pivotRow := make([]int, width)
+	for i := range pivotRow {
+		pivotRow[i] = -1
+	}
+	pivots := 0
+
+	for col := 0; col < width; col++ {
+		found := -1
+		for k := pivots; k < len(matrix); k++ {
+			if cell := matrix[k][col]; cell > 1e-9 || cell < -1e-9 {
+				found = k
+				break
+			}
+		}
+		if found < 0 {
+			continue // a free column: no rule decides this location
+		}
+
+		matrix[pivots], matrix[found] = matrix[found], matrix[pivots]
+
+		pivot := matrix[pivots][col]
+		for j := col; j < width+2; j++ {
+			matrix[pivots][j] /= pivot
+		}
+
+		for k := range matrix {
+			factor := matrix[k][col]
+			if k == pivots || (factor < 1e-12 && factor > -1e-12) {
+				continue
+			}
+			for j := col; j < width+2; j++ {
+				matrix[k][j] -= factor * matrix[pivots][j]
+			}
+		}
+
+		pivotRow[col] = pivots
+		pivots++
+	}
+
+	// A row of zeros with a non-zero answer is a document that contradicts itself.
+	for k := pivots; k < len(matrix); k++ {
+		empty := true
+		for col := 0; col < width; col++ {
+			if cell := matrix[k][col]; cell > 1e-9 || cell < -1e-9 {
+				empty = false
+			}
+		}
+		if empty && matrix[k][width] != 0 {
+			fmt.Fprintln(os.Stderr, "the instructions contradict each other")
+			os.Exit(1)
+		}
+	}
+
+	if pivotRow[column[wanted]] < 0 {
+		fmt.Fprintln(os.Stderr, "the instructions do not pin down the X")
+		os.Exit(1)
+	}
+
+	answer := matrix[pivotRow[column[wanted]]]
+	for col := 0; col < width; col++ {
+		if pivotRow[col] < 0 && (answer[col] > 1e-9 || answer[col] < -1e-9) {
+			fmt.Fprintln(os.Stderr, "the X is not determined: its row still leans on a free column")
+			os.Exit(1)
+		}
+	}
+
+	x, y := math.Round(answer[width]), math.Round(answer[width+1])
+	if math.Abs(answer[width]-x) > 1e-6 || math.Abs(answer[width+1]-y) > 1e-6 {
+		fmt.Fprintln(os.Stderr, "the answer is not a whole number")
+		os.Exit(1)
+	}
+
+	return int(x), int(y)
+}
+
 // The worked example, and its answer: 10185,13797.
 var example = []byte("A is at 10606,13707\n" +
 	"B is +17,-161 from A\n" +
@@ -247,6 +420,18 @@ func check() int {
 	_, known := d.locate()
 	if row, seen := d.rows["H"]; seen && known[row] {
 		fmt.Println("H was invented out of nothing")
+		status = "WRONG"
+	}
+
+	// Part 2's example: every rule around the X has two unknowns, so the sweep
+	// gives up there and only the algebra answers. 3X = 2P + R = 12,6 puts the X
+	// at 4,2.
+	knot := []byte("P is at 0,0\n" +
+		"R is at 12,6\n" +
+		"Q is between R and X\n" +
+		"X is between P and Q\n")
+	if x, y := part2(knot); x != 4 || y != 2 {
+		fmt.Printf("part 2 example -> %d,%d (want 4,2)\n", x, y)
 		status = "WRONG"
 	}
 
@@ -274,10 +459,14 @@ func bench(raw []byte) {
 		fmt.Printf("best %d ns per solve (%s)\n", best.Nanoseconds(), name)
 	}
 
-	// Part 1's answer is a pair, so the timing loop packs it into one number to
-	// keep the call alive; `report` prints the pair and `--check` proves it.
+	// Both answers are pairs, so the timing loop packs them into one number to
+	// keep the call alive; `report` prints the pairs and `--check` proves them.
 	best("part 1", func(raw []byte) uint64 {
 		x, y := part1(raw)
+		return uint64(x)<<32 | uint64(y)
+	})
+	best("part 2", func(raw []byte) uint64 {
+		x, y := part2(raw)
 		return uint64(x)<<32 | uint64(y)
 	})
 }
@@ -305,7 +494,6 @@ func main() {
 	}
 
 	x, y := part1(raw)
-	// Part 2's text is not readable until the site accepts part 1, so there is
-	// nothing to print for it yet — the other four print the same em dash.
-	fmt.Printf("day 07  part 1: %d,%d  part 2: —\n", x, y)
+	first, second := part2(raw)
+	fmt.Printf("day 07  part 1: %d,%d  part 2: %d,%d\n", x, y, first, second)
 }

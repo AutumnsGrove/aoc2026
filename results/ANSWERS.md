@@ -18,6 +18,8 @@ in a chat window and not only on the Advent of Code site. When day 18 breaks day
 | 2026-12-05 | 5 | 2 | 43594368 | accepted |
 | 2026-12-06 | 6 | 1 | 1315 | accepted |
 | 2026-12-06 | 6 | 2 | 33,51 | accepted |
+| 2026-12-07 | 7 | 1 | 14770,18422 | accepted |
+| 2026-12-07 | 7 | 2 | 10783,16349 | pending |
 
 Rules for this table:
 

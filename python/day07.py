@@ -33,23 +33,29 @@ WANTED = "SHOVEL"
 
 
 def instructions(raw: str) -> tuple:
-    """Every line, as (name -> offset, name -> (base, dx, dy), name -> (a, b))."""
-    anchors = {}
-    offsets = {}
-    midpoints = {}
+    """Every line, as three lists: anchors, offsets and midpoints.
+
+    Lists and not dicts on purpose: day 7's document defines some locations two
+    or three times, and those repeats are extra equations, not corrections. A dict
+    keyed by name would keep the last one and quietly lose the rest — which is
+    enough to cut the graph into 84 pieces instead of 92 connected groups.
+    """
+    anchors = []
+    offsets = []
+    midpoints = []
 
     for line in raw.splitlines():
         name, _, shape, *rest = line.split(" ")
 
         if shape == "at":
             x, y = rest[0].split(",")
-            anchors[name] = (int(x), int(y))
+            anchors.append((name, int(x), int(y)))
         elif shape == "between":
-            midpoints[name] = (rest[0], rest[2])
+            midpoints.append((name, rest[0], rest[2]))
         else:
             # The third word is the offset itself; `from` and the base follow.
             dx, dy = shape.split(",")
-            offsets[name] = (rest[1], int(dx), int(dy))
+            offsets.append((name, rest[1], int(dx), int(dy)))
 
     return anchors, offsets, midpoints
 
@@ -62,12 +68,12 @@ def locate(raw: str) -> dict:
     a midpoint with one end known gives the other end.
     """
     anchors, offsets, midpoints = instructions(raw)
-    known = dict(anchors)
+    known = {name: (x, y) for name, x, y in anchors}
 
     while True:
         before = len(known)
 
-        for name, (base, dx, dy) in offsets.items():
+        for name, base, dx, dy in offsets:
             if name not in known and base in known:
                 (bx, by) = known[base]
                 known[name] = (bx + dx, by + dy)
@@ -75,7 +81,7 @@ def locate(raw: str) -> dict:
                 (nx, ny) = known[name]
                 known[base] = (nx - dx, ny - dy)
 
-        for name, (first, second) in midpoints.items():
+        for name, first, second in midpoints:
             if name not in known and first in known and second in known:
                 (ax, ay), (bx, by) = known[first], known[second]
                 known[name] = ((ax + bx) // 2, (ay + by) // 2)
@@ -95,24 +101,149 @@ def part1(raw: str) -> tuple:
     return locate(raw)[WANTED]
 
 
+def connected(offsets: list, midpoints: list) -> dict:
+    """Name -> the name at the root of its connected group.
+
+    The document is 92 separate graphs — the "extra unrelated instructions" — and
+    the system part 2 solves is only the one X is in.
+    """
+    parent = {}
+
+    def find(name: str) -> str:
+        parent.setdefault(name, name)
+        while parent[name] != name:
+            parent[name] = parent[parent[name]]
+            name = parent[name]
+        return name
+
+    def join(a: str, b: str) -> None:
+        a, b = find(a), find(b)
+        if a != b:
+            parent[a] = b
+
+    for name, base, _, _ in offsets:
+        join(name, base)
+    for name, first, second in midpoints:
+        join(name, first)
+        join(name, second)
+
+    return {name: find(name) for name in parent}
+
+
+def part2(raw: str) -> tuple:
+    """The coordinates of the X, out of the linear system the rules make.
+
+    The sweep in `locate` cannot get there: every rule around X has two unknowns,
+    so no rule can be turned around on its own. Together they are still equations,
+    so the document becomes `A x = b` and Gauss-Jordan solves it, once for both
+    coordinates — the coefficients are the same, only the answers differ.
+
+    Two guards keep floats honest: X's row must have no free column left in it
+    (that is what "the instructions determine this location" means), and the
+    answer must land on a whole number.
+    """
+    anchors, offsets, midpoints = instructions(raw)
+
+    group = connected(offsets, midpoints)
+    if "X" not in group:
+        raise SystemExit("the instructions never mention X")
+    root = group["X"]
+    names = sorted(name for name, at in group.items() if at == root)
+    column = {name: index for index, name in enumerate(names)}
+    width = len(names)
+
+    matrix = []
+    for name, x, y in anchors:
+        if name in column:
+            row = [0.0] * (width + 2)
+            row[column[name]] = 1.0
+            row[width], row[width + 1] = float(x), float(y)
+            matrix.append(row)
+    for name, base, dx, dy in offsets:
+        if name in column:
+            row = [0.0] * (width + 2)
+            row[column[name]] = 1.0
+            row[column[base]] = -1.0
+            row[width], row[width + 1] = float(dx), float(dy)
+            matrix.append(row)
+    for name, first, second in midpoints:
+        if name in column:
+            row = [0.0] * (width + 2)
+            row[column[name]] = 2.0
+            row[column[first]] = -1.0
+            row[column[second]] = -1.0
+            matrix.append(row)
+
+    # Gauss-Jordan with column pivoting. The rows are dense but almost entirely
+    # zeros, and the `if` below skips those, which is what keeps this from being
+    # the tens of seconds a dense 725-by-725 elimination would take in Python.
+    pivot_row = [-1] * width
+    pivots = 0
+    for col in range(width):
+        found = next(
+            (k for k in range(pivots, len(matrix)) if abs(matrix[k][col]) > 1e-9),
+            None,
+        )
+        if found is None:
+            continue  # a free column: no rule decides this location
+
+        matrix[pivots], matrix[found] = matrix[found], matrix[pivots]
+        pivot = matrix[pivots][col]
+        matrix[pivots] = [cell / pivot for cell in matrix[pivots]]
+
+        for k, row in enumerate(matrix):
+            factor = row[col]
+            if k == pivots or abs(factor) < 1e-12:
+                continue
+            above = matrix[pivots]
+            matrix[k] = [cell - factor * other for cell, other in zip(row, above)]
+
+        pivot_row[col] = pivots
+        pivots += 1
+
+    for row in matrix[pivots:]:
+        if all(abs(cell) < 1e-9 for cell in row[:width]) and any(
+            abs(cell) > 1e-6 for cell in row[width:]
+        ):
+            raise SystemExit("the instructions contradict each other")
+
+    here = column.get("X")
+    if here is None or pivot_row[here] < 0:
+        raise SystemExit("the instructions do not pin down the X")
+
+    answer = matrix[pivot_row[here]]
+    if any(pivot_row[col] < 0 and abs(answer[col]) > 1e-9 for col in range(width)):
+        raise SystemExit("the X is not determined: its row still leans on a free column")
+
+    x, y = round(answer[width]), round(answer[width + 1])
+    if abs(answer[width] - x) > 1e-6 or abs(answer[width + 1] - y) > 1e-6:
+        raise SystemExit("the answer is not a whole number")
+    return x, y
+
+
 def report(raw: str) -> None:
     first, second = part1(raw)
-    # Part 2's text is not readable until the site accepts part 1, so there is
-    # nothing to print for it yet — the other four print the same em dash.
-    print(f"day 07  part 1: {first},{second}  part 2: —")
+    x, y = part2(raw)
+    print(f"day 07  part 1: {first},{second}  part 2: {x},{y}")
 
 
 def bench() -> None:
     """Best of 20, input already in memory, same shape as the other four."""
     raw = open(INPUT).read()
 
-    best = float("inf")
-    for _ in range(20):
-        started = time.perf_counter()
-        part1(raw)
-        best = min(best, time.perf_counter() - started)
+    for name, solve in (("part 1", part1), ("part 2", part2)):
+        # Part 2 is milliseconds, so twenty runs of it is a second of waiting for
+        # a number four significant figures long. Five is enough there, twenty
+        # where the solve is microseconds.
+        runs = 20 if name == "part 1" else 5
 
-    print(f"best {best * 1e6:.1f} µs per solve (part 1)")
+        best = float("inf")
+        for _ in range(runs):
+            started = time.perf_counter()
+            solve(raw)
+            best = min(best, time.perf_counter() - started)
+
+        print(f"best {best * 1e6:.1f} µs per solve ({name})")
 
 
 # The worked example, and its answer: 10185,13797. The chain has to be read
@@ -152,6 +283,17 @@ def check() -> int:
     # The unrelated instructions must stay unknown rather than default to 0,0.
     if "H" in known:
         problems.append(f"H was invented as {known['H']}")
+
+    # Part 2's example: every rule around the X has two unknowns, so the sweep
+    # gives up there and only the algebra answers. 3X = 2P + R = 12,6 puts the X
+    # at 4,2.
+    knot = """P is at 0,0
+R is at 12,6
+Q is between R and X
+X is between P and Q
+"""
+    if (found := part2(knot)) != (4, 2):
+        problems.append(f"part 2 example -> {found} (want (4, 2))")
 
     print("\n".join(problems) or "ok")
     return 1 if problems else 0

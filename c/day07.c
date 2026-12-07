@@ -48,6 +48,15 @@
 #define BENCH_RUNS 20
 #define BENCH_BATCH 50
 
+/* Part 2's linear system: one row per rule in X's component, one column per
+ * location in it, and two more columns for the two coordinates. 8 MB of BSS,
+ * handed over zeroed by the OS, so a solve allocates nothing. */
+static double matrix[MAX_RULES][MAX_NAMES + 2];
+/* Component membership, by union-find: two names are in one system exactly when
+ * the rules connect them. */
+static unsigned group_of[MAX_NAMES];
+static int column_of[MAX_NAMES];
+
 /* The file on disk, and every buffer one solve needs. */
 static char raw[MAX_BYTES + 1];
 static size_t raw_len;
@@ -324,6 +333,191 @@ static void part1(const char *input, size_t len, long long *out_x, long long *ou
     *out_y = at_y[row];
 }
 
+static unsigned group_find(unsigned name)
+{
+    while (group_of[name] != name) {
+        group_of[name] = group_of[group_of[name]];
+        name = group_of[name];
+    }
+    return name;
+}
+
+static void group_join(unsigned a, unsigned b)
+{
+    a = group_find(a);
+    b = group_find(b);
+    if (a != b) {
+        group_of[a] = b;
+    }
+}
+
+/* Part 2: the coordinates of the X, out of the linear system the rules make.
+ *
+ * The sweep in `part1` cannot get there: every rule around X has two unknowns,
+ * so no rule can be turned around on its own. Taken together they are equations,
+ * and Gauss-Jordan solves them. Only the locations connected to X belong in the
+ * matrix — the document is 92 separate graphs, and the rest of it is the "extra
+ * unrelated instructions" — and both coordinates share one elimination, since the
+ * coefficients are the same and only the answers differ.
+ *
+ * Two guards keep `double` honest: X's row must have no free column left in it
+ * (that is what "the instructions determine this location" means) and the answer
+ * must land on a whole number. */
+static void part2(const char *input, size_t len, long long *out_x, long long *out_y)
+{
+    read_instructions(input, len);
+
+    for (unsigned name = 0; name < name_count; name++) {
+        group_of[name] = name;
+    }
+    for (unsigned r = 0; r < rule_count; r++) {
+        const struct rule *rule = &rules[r];
+        group_join(rule->name, rule->other);
+        if (rule->kind == BETWEEN) {
+            group_join(rule->name, rule->second);
+        }
+    }
+
+    unsigned wanted;
+    for (wanted = 0; wanted < name_count; wanted++) {
+        if (strcmp(names[wanted], "X") == 0) {
+            break;
+        }
+    }
+    if (wanted == name_count) {
+        fputs("the instructions never mention X\n", stderr);
+        exit(1);
+    }
+
+    unsigned root = group_find(wanted);
+    unsigned width = 0;
+    for (unsigned name = 0; name < name_count; name++) {
+        column_of[name] = -1;
+        if (group_find(name) == root) {
+            column_of[name] = (int)width++;
+        }
+    }
+
+    unsigned rows = 0;
+    for (unsigned r = 0; r < rule_count; r++) {
+        const struct rule *rule = &rules[r];
+        int here = column_of[rule->name];
+        if (here < 0) {
+            continue; /* another component: not this system */
+        }
+
+        double *row = matrix[rows];
+        memset(row, 0, (size_t)(width + 2) * sizeof row[0]);
+
+        switch (rule->kind) {
+        case AT:
+            row[here] = 1.0;
+            row[width] = (double)rule->first;
+            row[width + 1] = (double)rule->last;
+            break;
+        case FROM:
+            row[here] = 1.0;
+            row[column_of[rule->other]] = -1.0;
+            row[width] = (double)rule->first;
+            row[width + 1] = (double)rule->last;
+            break;
+        case BETWEEN:
+            row[here] = 2.0;
+            row[column_of[rule->other]] = -1.0;
+            row[column_of[rule->second]] = -1.0;
+            break;
+        }
+
+        rows++;
+    }
+
+    /* Gauss-Jordan with column pivoting. The rows are dense arrays but almost
+     * entirely zeros, so the `if` inside the row loop skips nearly all the work:
+     * that sparsity is what makes this milliseconds instead of seconds. */
+    static unsigned pivot_row[MAX_NAMES];
+    unsigned pivots = 0;
+
+    for (unsigned column = 0; column < width; column++) {
+        pivot_row[column] = (unsigned)-1;
+
+        unsigned found = (unsigned)-1;
+        for (unsigned k = pivots; k < rows; k++) {
+            double cell = matrix[k][column];
+            if (cell > 1e-9 || cell < -1e-9) {
+                found = k;
+                break;
+            }
+        }
+        if (found == (unsigned)-1) {
+            continue; /* a free column: no rule decides this location */
+        }
+
+        for (unsigned j = 0; j < width + 2; j++) {
+            double swap = matrix[pivots][j];
+            matrix[pivots][j] = matrix[found][j];
+            matrix[found][j] = swap;
+        }
+
+        double pivot = matrix[pivots][column];
+        for (unsigned j = column; j < width + 2; j++) {
+            matrix[pivots][j] /= pivot;
+        }
+
+        for (unsigned k = 0; k < rows; k++) {
+            double factor = matrix[k][column];
+            if (k == pivots || (factor < 1e-12 && factor > -1e-12)) {
+                continue;
+            }
+            for (unsigned j = column; j < width + 2; j++) {
+                matrix[k][j] -= factor * matrix[pivots][j];
+            }
+        }
+
+        pivot_row[column] = pivots++;
+    }
+
+    /* A row of zeros with a non-zero answer is a document that contradicts itself. */
+    for (unsigned k = pivots; k < rows; k++) {
+        int empty = 1;
+        for (unsigned column = 0; column < width; column++) {
+            if (matrix[k][column] > 1e-9 || matrix[k][column] < -1e-9) {
+                empty = 0;
+            }
+        }
+        if (empty && (matrix[k][width] > 1e-6 || matrix[k][width] < -1e-6)) {
+            fputs("the instructions contradict each other\n", stderr);
+            exit(1);
+        }
+    }
+
+    unsigned here = (unsigned)column_of[wanted];
+    if (pivot_row[here] == (unsigned)-1) {
+        fputs("the instructions do not pin down the X\n", stderr);
+        exit(1);
+    }
+
+    const double *answer = matrix[pivot_row[here]];
+    for (unsigned column = 0; column < width; column++) {
+        if (pivot_row[column] == (unsigned)-1 &&
+            (answer[column] > 1e-9 || answer[column] < -1e-9)) {
+            fputs("the X is not determined: its row still leans on a free column\n",
+                  stderr);
+            exit(1);
+        }
+    }
+
+    double x = answer[width];
+    double y = answer[width + 1];
+    if ((x < 0 ? -x : x) - (double)(long long)((x < 0 ? -x : x) + 0.5) > 1e-6 ||
+        (y < 0 ? -y : y) - (double)(long long)((y < 0 ? -y : y) + 0.5) > 1e-6) {
+        fputs("the answer is not a whole number\n", stderr);
+        exit(1);
+    }
+
+    *out_x = (long long)(x < 0 ? x - 0.5 : x + 0.5);
+    *out_y = (long long)(y < 0 ? y - 0.5 : y + 0.5);
+}
+
 /* The timing loop needs one number to keep the call alive. The bit pack is not
  * an encoding anything else depends on: `report` prints the pair and `--check`
  * proves it. */
@@ -335,7 +529,15 @@ static long long part1_bench(const char *input, size_t len)
     return (x << 32) | (y & 0xffffffffLL);
 }
 
-static double best_ns_per_solve(const char *input, size_t len,
+static long long part2_bench(const char *input, size_t len)
+{
+    long long x, y;
+    part2(input, len, &x, &y);
+
+    return (x << 32) | (y & 0xffffffffLL);
+}
+
+static double best_ns_per_solve(const char *input, size_t len, int batch,
                                 long long (*solve)(const char *, size_t))
 {
     double best = -1.0;
@@ -344,14 +546,14 @@ static double best_ns_per_solve(const char *input, size_t len,
         struct timespec t0, t1;
 
         clock_gettime(CLOCK_MONOTONIC, &t0);
-        for (int i = 0; i < BENCH_BATCH; i++) {
+        for (int i = 0; i < batch; i++) {
             sink = solve(input, len);
         }
         clock_gettime(CLOCK_MONOTONIC, &t1);
 
         double ns = (double)(t1.tv_sec - t0.tv_sec) * 1e9 +
                     (double)(t1.tv_nsec - t0.tv_nsec);
-        ns /= BENCH_BATCH;
+        ns /= batch;
 
         if (best < 0.0 || ns < best) {
             best = ns;
@@ -392,6 +594,20 @@ static int check(void)
         }
     }
 
+    /* Part 2's example: every rule around the X has two unknowns, so the sweep
+     * gives up there and only the algebra answers. 3X = 2P + R = 12,6 puts the X
+     * at 4,2. */
+    static const char KNOT[] = "P is at 0,0\n"
+                               "R is at 12,6\n"
+                               "Q is between R and X\n"
+                               "X is between P and Q\n";
+
+    part2(KNOT, strlen(KNOT), &x, &y);
+    if (x != 4 || y != 2) {
+        printf("part 2 example -> %lld,%lld (want 4,2)\n", x, y);
+        failed = 1;
+    }
+
     puts(failed ? "WRONG" : "ok");
     return failed;
 }
@@ -422,15 +638,19 @@ int main(int argc, char **argv)
     }
 
     if (argc > 1 && strcmp(argv[1], "--bench") == 0) {
+        /* Part 1 is microseconds, so it is batched to beat the whole-microsecond
+         * clock. Part 2 is milliseconds: one solve per measurement is already
+         * 1 000 ticks, and batching it would only make the bench slow. */
         printf("best %.0f ns per solve (part 1)\n",
-               best_ns_per_solve(raw, raw_len, part1_bench));
+               best_ns_per_solve(raw, raw_len, BENCH_BATCH, part1_bench));
+        printf("best %.0f ns per solve (part 2)\n",
+               best_ns_per_solve(raw, raw_len, 1, part2_bench));
         return 0;
     }
 
-    long long x, y;
+    long long x, y, first, second;
     part1(raw, raw_len, &x, &y);
-    /* Part 2's text is not readable until the site accepts part 1, so there is
-     * nothing to print for it yet — the other four print the same em dash. */
-    printf("day 07  part 1: %lld,%lld  part 2: —\n", x, y);
+    part2(raw, raw_len, &first, &second);
+    printf("day 07  part 1: %lld,%lld  part 2: %lld,%lld\n", x, y, first, second);
     return 0;
 }

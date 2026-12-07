@@ -10,9 +10,11 @@ too coarse to see the work), day 3 (the first puzzle big enough to separate the
 languages), day 4 (the first day where the algorithm changed *inside* the puzzle,
 and where a `switch` was measured to be worth 85 µs), day 5 (C's `qsort` and
 `calloc` priced against plain C, then a part 2 big enough — 238 µs of Rust — that
-three of the five languages stop hiding inside their start-up) and day 6 (the first
+three of the five languages stop hiding inside their start-up), day 6 (the first
 answer that is not a number, and the first day C beats Rust on the allocator rather
-than on the algorithm).
+than on the algorithm) and day 7 (the first day whose two parts need different
+algorithms — a fixed point, then a linear system — and the first day where a solve
+is milliseconds in every language, by nature rather than by accident).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do

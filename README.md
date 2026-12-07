@@ -35,15 +35,15 @@ what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
 Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
-2026-12-06 — see the note about the load average below):
+2026-12-06 and day 7 on 2026-12-07 — see the note about the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 4 101.0 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 960.0 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 749.1 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 317.0 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 146 882.0 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -62,18 +62,20 @@ a number in this table is what a command printed, load average and all.
 
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 | Day 7 part 1 | Day 7 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs | 59.9 µs | 1.47 ms |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs | 108 µs | 2.11 ms |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs | 94.9 µs | 1.35 ms |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs | 493 µs | 3.54 ms |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms | 993 µs | 132 ms |
 
-Day 3's, day 4's, day 5's and day 6's Python and Bun rows are best of 20, not 200:
-a solve is milliseconds to tens of them, and 200 of them would be a minute of
-waiting for the same answer. Day 6's whole row was measured on a busy machine, for
-the reason in the note above.
+Day 3's, day 4's, day 5's, day 6's and day 7's Python and Bun rows are best of 20,
+not 200: a solve is milliseconds to tens of them, and 200 of them would be a
+minute of waiting for the same answer. Day 7's part 2 is best of five, there and in
+Rust and C too: one solve is 1–130 ms, so five runs already say everything a
+hundred would. Day 6's whole row was measured on a busy machine, for the reason in
+the note above.
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -98,6 +100,33 @@ not as what Go costs. The same text handling in Bun and Python gives 1.8 ms and
 10.9 ms. C's part 1 row is also slower than Rust's for the reasons in
 [`results/README.md`](results/README.md): a static buffer and a written-out
 insertion sort, which Rust gets from `Vec` and `sort_unstable`.
+
+Day 7 is the first day where the two parts need **different algorithms**. Part 1
+is a sweep to a fixed point: walk every rule, fill in whatever the known points now
+determine, repeat until a sweep learns nothing. That gets `SHOVEL` in three or four
+passes, because its chain runs backwards from an anchor and every rule can be read
+either way. It gets the part 2 answer nowhere at all: `X` sits in a knot of
+midpoints where every rule has two unknowns at once. The same 781 lines are also
+one sparse linear system, so part 2 contracts nothing and sweeps nothing — it runs
+Gauss-Jordan over the 725 locations in X's component, both coordinates in one
+elimination, with two guards that make an `f64` result trustworthy (X's row must
+have no free column left, and the answer must land on a whole number). That is
+2.11 ms of Rust against 0.1 ms for part 1, and it is the only day whose solve is
+milliseconds by nature rather than by accident: 96 directions of that system are
+free, and the rules still decide X.
+
+Day 7 also taught the parser a lesson worth writing down: **the document defines
+some locations two or three times, and those repeats are extra equations, not
+corrections.** A `dict` keyed by name keeps the last one and drops the rest, which
+is enough to cut the graph into 84 pieces instead of 92 connected groups and hide
+the path from X to any anchor. All five implementations keep every rule in a list.
+Part 1 would have survived the mistake — `SHOVEL`'s chain happens not to need a
+duplicated line — which is exactly why part 2 was worth writing before believing
+part 1.
+
+C is again the quickest of the five (1.47 ms against Rust's 2.11 ms), and this time
+the gap is `f64` arithmetic with no bounds check against the same arithmetic with
+one, which is the trade Rust makes everywhere and wins back almost everywhere else.
 
 Day 6 is the first day whose **answer is not a number**: part 2 asks for a pair of
 coordinates. `AGENTS.md` says to change the day signature deliberately rather than
@@ -155,7 +184,7 @@ accepted it.
 | 4 | Container barcodes | ✔ | ✔ |
 | 5 | Fancy microwave | ✔ | ✔ |
 | 6 | Tangled lights | ✔ | ✔ |
-| 7 | Emergency backup shovel | ✔ | — |
+| 7 | Emergency backup shovel | ✔ | ⏳ |
 
 ## Layout
 

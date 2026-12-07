@@ -149,6 +149,175 @@ function locate(doc: Document): Map<string, Position> {
   return known;
 }
 
+/**
+ * The coordinates of the X, out of the linear system the rules make.
+ *
+ * The sweep in `locate` cannot get there: every rule around X has two unknowns,
+ * so no rule can be turned around on its own. Together they are still equations,
+ * so the document becomes `A x = b` and Gauss-Jordan solves it, once for both
+ * coordinates — the coefficients are the same, only the answers differ.
+ *
+ * Only the locations the rules connect to X belong in the matrix: the document is
+ * 92 separate graphs and the rest is the "extra unrelated instructions". Rows are
+ * `Float64Array`, dense but almost entirely zeros, and the `if` inside the
+ * elimination skips those — that sparsity is what makes this fast.
+ *
+ * Two guards keep floating point honest: X's row must have no free column left in
+ * it (that is what "the instructions determine this location" means), and the
+ * answer must land on a whole number.
+ */
+function part2(raw: string): Position {
+  const doc = parse(raw);
+
+  // Which locations the rules connect: union-find over rows, because "connected"
+  // is exactly the test for belonging to this system.
+  const parent = doc.names.map((_, row) => row);
+  const find = (row: number): number => {
+    while (parent[row] !== row) {
+      parent[row] = parent[parent[row]];
+      row = parent[row];
+    }
+    return row;
+  };
+  const join = (a: number, b: number): void => {
+    const rootA = find(a);
+    const rootB = find(b);
+    if (rootA !== rootB) {
+      parent[rootA] = rootB;
+    }
+  };
+
+  for (const rule of doc.rules) {
+    if (rule.kind === "offset") {
+      join(rule.name, rule.base);
+    } else if (rule.kind === "midway") {
+      join(rule.name, rule.first);
+      join(rule.name, rule.second);
+    }
+  }
+
+  const wanted = doc.rows.get("X");
+  if (wanted === undefined) {
+    throw new Error("the instructions never mention X");
+  }
+
+  const root = find(wanted);
+  const column = new Int32Array(doc.names.length).fill(-1);
+  let width = 0;
+  for (let row = 0; row < doc.names.length; row++) {
+    if (find(row) === root) {
+      column[row] = width++;
+    }
+  }
+
+  const matrix: Float64Array[] = [];
+  for (const rule of doc.rules) {
+    const here = column[rule.name];
+    if (here < 0) {
+      continue; // another component: not this system
+    }
+
+    const row = new Float64Array(width + 2);
+
+    switch (rule.kind) {
+      case "at":
+        row[here] = 1;
+        row[width] = rule.x;
+        row[width + 1] = rule.y;
+        break;
+      case "offset":
+        row[here] = 1;
+        row[column[rule.base]] = -1;
+        row[width] = rule.dx;
+        row[width + 1] = rule.dy;
+        break;
+      case "midway":
+        row[here] = 2;
+        row[column[rule.first]] = -1;
+        row[column[rule.second]] = -1;
+        break;
+    }
+
+    matrix.push(row);
+  }
+
+  const pivotRow = new Int32Array(width).fill(-1);
+  let pivots = 0;
+
+  for (let col = 0; col < width; col++) {
+    let found = -1;
+    for (let k = pivots; k < matrix.length; k++) {
+      const cell = matrix[k][col];
+      if (cell > 1e-9 || cell < -1e-9) {
+        found = k;
+        break;
+      }
+    }
+    if (found < 0) {
+      continue; // a free column: no rule decides this location
+    }
+
+    [matrix[pivots], matrix[found]] = [matrix[found], matrix[pivots]];
+
+    const pivot = matrix[pivots][col];
+    const row = matrix[pivots];
+    for (let j = col; j < width + 2; j++) {
+      row[j] /= pivot;
+    }
+
+    for (let k = 0; k < matrix.length; k++) {
+      if (k === pivots) {
+        continue;
+      }
+      const factor = matrix[k][col];
+      if (factor < 1e-12 && factor > -1e-12) {
+        continue;
+      }
+      const other = matrix[k];
+      for (let j = col; j < width + 2; j++) {
+        other[j] -= factor * row[j];
+      }
+    }
+
+    pivotRow[col] = pivots++;
+  }
+
+  // A row of zeros with a non-zero answer is a document that contradicts itself.
+  for (let k = pivots; k < matrix.length; k++) {
+    const row = matrix[k];
+    let empty = true;
+    for (let col = 0; col < width; col++) {
+      if (row[col] > 1e-9 || row[col] < -1e-9) {
+        empty = false;
+        break;
+      }
+    }
+    if (empty && (Math.abs(row[width]) > 1e-6 || Math.abs(row[width + 1]) > 1e-6)) {
+      throw new Error("the instructions contradict each other");
+    }
+  }
+
+  const here = column[wanted];
+  if (pivotRow[here] < 0) {
+    throw new Error("the instructions do not pin down the X");
+  }
+
+  const answer = matrix[pivotRow[here]];
+  for (let col = 0; col < width; col++) {
+    if (pivotRow[col] < 0 && (answer[col] > 1e-9 || answer[col] < -1e-9)) {
+      throw new Error("the X is not determined: its row still leans on a free column");
+    }
+  }
+
+  const x = Math.round(answer[width]);
+  const y = Math.round(answer[width + 1]);
+  if (Math.abs(answer[width] - x) > 1e-6 || Math.abs(answer[width + 1] - y) > 1e-6) {
+    throw new Error("the answer is not a whole number");
+  }
+
+  return [x, y];
+}
+
 /** The coordinates of SHOVEL. */
 function part1(raw: string): Position {
   const known = locate(parse(raw));
@@ -162,9 +331,8 @@ function part1(raw: string): Position {
 
 function report(raw: string): void {
   const [x, y] = part1(raw);
-  // Part 2's text is not readable until the site accepts part 1, so there is
-  // nothing to print for it yet — the other four print the same em dash.
-  console.log(`day 07  part 1: ${x},${y}  part 2: —`);
+  const [first, second] = part2(raw);
+  console.log(`day 07  part 1: ${x},${y}  part 2: ${first},${second}`);
 }
 
 // The worked example, and its answer: 10185,13797. The chain has to be read
@@ -211,21 +379,41 @@ function check(): number {
     problems.push(`H was invented as ${known.get("H")!.join(",")}`);
   }
 
+  // Part 2's example: every rule around the X has two unknowns, so the sweep
+  // gives up there and only the algebra answers. 3X = 2P + R = 12,6 puts the X at
+  // 4,2.
+  const knot = `P is at 0,0
+R is at 12,6
+Q is between R and X
+X is between P and Q
+`;
+  const placed = part2(knot);
+  if (placed[0] !== 4 || placed[1] !== 2) {
+    problems.push(`part 2 example -> ${placed.join(",")} (want 4,2)`);
+  }
+
   console.log(problems.length ? problems.join("\n") : "ok");
   return problems.length ? 1 : 0;
 }
 
 function bench(raw: string): void {
-  // Best of 20, in process: the puzzle without the runtime in the way.
-  let best = Number.POSITIVE_INFINITY;
+  // Best of 20, in process: the puzzle without the runtime in the way. Part 2 is
+  // milliseconds, so twenty of it is a second of waiting for a number four
+  // significant figures long; five is enough there.
+  const measure = (name: string, runs: number, solve: () => unknown): void => {
+    let best = Number.POSITIVE_INFINITY;
 
-  for (let run = 0; run < 20; run++) {
-    const started = process.hrtime.bigint();
-    part1(raw);
-    best = Math.min(best, Number(process.hrtime.bigint() - started));
-  }
+    for (let run = 0; run < runs; run++) {
+      const started = process.hrtime.bigint();
+      solve();
+      best = Math.min(best, Number(process.hrtime.bigint() - started));
+    }
 
-  console.log(`best ${(best / 1e3).toFixed(1)} µs per solve (part 1)`);
+    console.log(`best ${(best / 1e3).toFixed(1)} µs per solve (${name})`);
+  };
+
+  measure("part 1", 20, () => part1(raw));
+  measure("part 2", 5, () => part2(raw));
 }
 
 function main(argv: string[]): number {
