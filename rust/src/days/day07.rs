@@ -367,7 +367,10 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
 
     // One flat `Vec<f64>` for the whole matrix, not a `Vec` per row: the
     // elimination walks rows one after another, so laying them end to end is what
-    // keeps the cache happy and skips 629 allocations.
+    // keeps the cache happy and skips 629 allocations. `order` is which row sits
+    // at which position, and it exists because pivoting swaps rows — with the rows
+    // flattened, a swap has to travel through `order`, and swapping two numbers is
+    // what C was paying 727 doubles for.
     let rows = instructions
         .rules
         .iter()
@@ -409,6 +412,11 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
     }
     debug_assert_eq!(placed, rows);
 
+    // Where each row starts in the flat matrix. The elimination rearranges only
+    // these numbers, which is what a pivot swap has to cost: C paid 727 doubles per
+    // swap until it kept a `double *` per row.
+    let mut order: Vec<usize> = (0..rows).map(|row| row * stride).collect();
+
     // Gauss-Jordan: walk the columns, take the first row below the pivots that
     // still has a non-zero here, normalise it, and clear the column everywhere
     // else. Rows are dense arrays but almost entirely zeros, so the `if` below
@@ -417,17 +425,14 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
     let mut pivot_row: Vec<usize> = vec![usize::MAX; width];
     let mut pivots = 0;
     for column_index in 0..width {
-        let found = (pivots..rows).find(|&k| matrix[k * stride + column_index].abs() > 1e-9);
+        let found = (pivots..rows).find(|&k| matrix[order[k] + column_index].abs() > 1e-9);
         let Some(found) = found else { continue };
 
-        if found != pivots {
-            for j in 0..stride {
-                matrix.swap(pivots * stride + j, found * stride + j);
-            }
-        }
+        order.swap(pivots, found);
 
-        let pivot = matrix[pivots * stride + column_index];
-        for cell in &mut matrix[pivots * stride + column_index..pivots * stride + stride] {
+        let pivotal = order[pivots];
+        let pivot = matrix[pivotal + column_index];
+        for cell in &mut matrix[pivotal + column_index..pivotal + stride] {
             *cell /= pivot;
         }
 
@@ -435,12 +440,14 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
             if k == pivots {
                 continue;
             }
-            let factor = matrix[k * stride + column_index];
+            let base = order[k];
+            let factor = matrix[base + column_index];
             if factor.abs() < 1e-12 {
                 continue;
             }
+
             for j in column_index..stride {
-                matrix[k * stride + j] -= factor * matrix[pivots * stride + j];
+                matrix[base + j] -= factor * matrix[pivotal + j];
             }
         }
 
@@ -450,7 +457,8 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
 
     // A zero row with a non-zero answer is a document that contradicts itself.
     for k in pivots..rows {
-        let row = &matrix[k * stride..(k + 1) * stride];
+        let base = order[k];
+        let row = &matrix[base..base + stride];
         let empty = row[..width].iter().all(|cell| cell.abs() < 1e-9);
         if empty && (row[width].abs() > 1e-6 || row[width + 1].abs() > 1e-6) {
             panic!("the instructions contradict each other");
@@ -464,8 +472,8 @@ fn solve(instructions: &Instructions, wanted: usize) -> Option<(f64, f64)> {
 
     // "Determined" is exactly this: no free variable left in the row that gives
     // the wanted location. 96 columns here are free, and none of them is in X's.
-    let pivot_at = pivot_row[wanted_column];
-    let row = &matrix[pivot_at * stride..(pivot_at + 1) * stride];
+    let base = order[pivot_row[wanted_column]];
+    let row = &matrix[base..base + stride];
     let free = (0..width).any(|index| pivot_row[index] == usize::MAX && row[index].abs() > 1e-9);
     if free {
         return None;

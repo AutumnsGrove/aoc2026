@@ -52,6 +52,12 @@
  * location in it, and two more columns for the two coordinates. 8 MB of BSS,
  * handed over zeroed by the OS, so a solve allocates nothing. */
 static double matrix[MAX_RULES][MAX_NAMES + 2];
+/* One pointer per row, so swapping two rows during elimination is two pointers
+ * instead of 727 doubles. That is not a micro-optimisation: pivoting swaps a row
+ * once per column, so copying rows cost this file 1.45 ms and swapping pointers
+ * costs it 0.87 ms. Go, Bun and Python were already doing this — a slice, an
+ * array reference and a list reference are all one word. */
+static double *row_at[MAX_RULES];
 /* Component membership, by union-find: two names are in one system exactly when
  * the rules connect them. */
 static unsigned group_of[MAX_NAMES];
@@ -406,7 +412,7 @@ static void part2(const char *input, size_t len, long long *out_x, long long *ou
             continue; /* another component: not this system */
         }
 
-        double *row = matrix[rows];
+        double *row = row_at[rows] = matrix[rows];
         memset(row, 0, (size_t)(width + 2) * sizeof row[0]);
 
         switch (rule->kind) {
@@ -442,7 +448,7 @@ static void part2(const char *input, size_t len, long long *out_x, long long *ou
 
         unsigned found = (unsigned)-1;
         for (unsigned k = pivots; k < rows; k++) {
-            double cell = matrix[k][column];
+            double cell = row_at[k][column];
             if (cell > 1e-9 || cell < -1e-9) {
                 found = k;
                 break;
@@ -452,24 +458,24 @@ static void part2(const char *input, size_t len, long long *out_x, long long *ou
             continue; /* a free column: no rule decides this location */
         }
 
-        for (unsigned j = 0; j < width + 2; j++) {
-            double swap = matrix[pivots][j];
-            matrix[pivots][j] = matrix[found][j];
-            matrix[found][j] = swap;
-        }
+        double *swap = row_at[pivots];
+        row_at[pivots] = row_at[found];
+        row_at[found] = swap;
 
-        double pivot = matrix[pivots][column];
+        double *pivotal = row_at[pivots];
+        double pivot = pivotal[column];
         for (unsigned j = column; j < width + 2; j++) {
-            matrix[pivots][j] /= pivot;
+            pivotal[j] /= pivot;
         }
 
         for (unsigned k = 0; k < rows; k++) {
-            double factor = matrix[k][column];
+            double *row_k = row_at[k];
+            double factor = row_k[column];
             if (k == pivots || (factor < 1e-12 && factor > -1e-12)) {
                 continue;
             }
             for (unsigned j = column; j < width + 2; j++) {
-                matrix[k][j] -= factor * matrix[pivots][j];
+                row_k[j] -= factor * pivotal[j];
             }
         }
 
@@ -480,11 +486,11 @@ static void part2(const char *input, size_t len, long long *out_x, long long *ou
     for (unsigned k = pivots; k < rows; k++) {
         int empty = 1;
         for (unsigned column = 0; column < width; column++) {
-            if (matrix[k][column] > 1e-9 || matrix[k][column] < -1e-9) {
+            if (row_at[k][column] > 1e-9 || row_at[k][column] < -1e-9) {
                 empty = 0;
             }
         }
-        if (empty && (matrix[k][width] > 1e-6 || matrix[k][width] < -1e-6)) {
+        if (empty && (row_at[k][width] > 1e-6 || row_at[k][width] < -1e-6)) {
             fputs("the instructions contradict each other\n", stderr);
             exit(1);
         }
@@ -496,7 +502,7 @@ static void part2(const char *input, size_t len, long long *out_x, long long *ou
         exit(1);
     }
 
-    const double *answer = matrix[pivot_row[here]];
+    const double *answer = row_at[pivot_row[here]];
     for (unsigned column = 0; column < width; column++) {
         if (pivot_row[column] == (unsigned)-1 &&
             (answer[column] > 1e-9 || answer[column] < -1e-9)) {
@@ -639,12 +645,12 @@ int main(int argc, char **argv)
 
     if (argc > 1 && strcmp(argv[1], "--bench") == 0) {
         /* Part 1 is microseconds, so it is batched to beat the whole-microsecond
-         * clock. Part 2 is milliseconds: one solve per measurement is already
-         * 1 000 ticks, and batching it would only make the bench slow. */
+         * clock. Part 2 is a millisecond: no batching needed, but a few solves per
+         * measurement so that a stray scheduler tick cannot set the number. */
         printf("best %.0f ns per solve (part 1)\n",
                best_ns_per_solve(raw, raw_len, BENCH_BATCH, part1_bench));
         printf("best %.0f ns per solve (part 2)\n",
-               best_ns_per_solve(raw, raw_len, 1, part2_bench));
+               best_ns_per_solve(raw, raw_len, 5, part2_bench));
         return 0;
     }
 
