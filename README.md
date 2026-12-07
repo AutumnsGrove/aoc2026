@@ -154,6 +154,8 @@ accepted it.
 | 3 | Misty forest | ✔ | ✔ |
 | 4 | Container barcodes | ✔ | ✔ |
 | 5 | Fancy microwave | ✔ | ✔ |
+| 6 | Tangled lights | ✔ | ✔ |
+| 7 | Emergency backup shovel | ✔ | — |
 
 ## Layout
 
