@@ -2,9 +2,9 @@
 //!
 //! Each day is a module in this folder exposing `part1` and (once solved)
 //! `part2`. Both take the raw input bytes and return an `Answer` — a number on
-//! every day but one, a pair of coordinates on day 6 — over `&[u8]` rather than
-//! `&str` because puzzle input is ASCII and the fastest parser is one that never
-//! re-validates what it already trusts.
+//! most days, a pair of coordinates on day 6 and 7, a word on day 8 — over
+//! `&[u8]` rather than `&str` because puzzle input is ASCII and the fastest
+//! parser is one that never re-validates what it already trusts.
 //!
 //! Parts stay separate functions. If a later tuning pass can share work between
 //! the two, the module grows its own `solve` and the registry changes then —
@@ -17,6 +17,7 @@ pub mod day04;
 pub mod day05;
 pub mod day06;
 pub mod day07;
+pub mod day08;
 
 use std::fmt;
 
@@ -25,14 +26,20 @@ use std::fmt;
 /// Every part returned a plain `u64` until day 6 asked for a pair of
 /// coordinates. `AGENTS.md` says to change the signature deliberately when a day
 /// genuinely needs something other than a number, rather than let conversion
-/// creep into every day — so an answer is now one of the two things a puzzle can
-/// actually ask for, and the printing code stays a single `{}`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+/// creep into every day — so an answer is now one of the three things a puzzle
+/// has actually asked for, and the printing code stays a single `{}`.
+///
+/// Day 8's password is the reason `Text` exists, and the reason this is no
+/// longer `Copy`: a `String` is a heap allocation, so passing an answer around
+/// moves it rather than duplicating it. Nothing wanted the copy.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Answer {
     /// The usual case: one number.
     Number(u64),
     /// A position, printed the way the puzzle asks for it: `47,30`, no space.
     Coords(i64, i64),
+    /// A word, printed as it stands: day 8's password.
+    Text(String),
 }
 
 impl fmt::Display for Answer {
@@ -40,6 +47,7 @@ impl fmt::Display for Answer {
         match self {
             Answer::Number(value) => write!(f, "{value}"),
             Answer::Coords(first, second) => write!(f, "{first},{second}"),
+            Answer::Text(word) => write!(f, "{word}"),
         }
     }
 }
@@ -54,14 +62,23 @@ impl PartialEq<u64> for Answer {
     }
 }
 
+/// And `assert_eq!(part1(EXAMPLE), "dceacbed")`, for a day whose answer is a
+/// word. This is the same bargain as `PartialEq<u64>`: the test compares an
+/// answer to the thing it claims to be, without anyone writing `Answer::Text`.
+impl PartialEq<&str> for Answer {
+    fn eq(&self, other: &&str) -> bool {
+        matches!(self, Answer::Text(word) if word == other)
+    }
+}
+
 /// And `assert!(part2(program) <= 6 * program.len() as u64)`.
 impl PartialOrd<u64> for Answer {
     fn partial_cmp(&self, other: &u64) -> Option<std::cmp::Ordering> {
         match self {
             Answer::Number(value) => value.partial_cmp(other),
-            // No order to give: a position is not less than or greater than a
-            // count, it is a different kind of thing.
-            Answer::Coords(..) => None,
+            // No order to give: a position or a word is not less than or greater
+            // than a count, it is a different kind of thing.
+            Answer::Coords(..) | Answer::Text(..) => None,
         }
     }
 }
@@ -109,6 +126,11 @@ pub const DAYS: &[Day] = &[
         number: 7,
         part1: day07::part1,
         part2: Some(day07::part2),
+    },
+    Day {
+        number: 8,
+        part1: day08::part1,
+        part2: None,
     },
 ];
 /// Look a day up by number, with an error worth reading.
