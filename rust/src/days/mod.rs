@@ -130,7 +130,7 @@ pub const DAYS: &[Day] = &[
     Day {
         number: 8,
         part1: day08::part1,
-        part2: None,
+        part2: Some(day08::part2),
     },
 ];
 /// Look a day up by number, with an error worth reading.
