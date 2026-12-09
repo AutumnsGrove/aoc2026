@@ -6,3 +6,6 @@
 # Puzzle inputs are personal to an Advent of Code account and must never be
 # published. They are pasted into inputs/ by hand; see inputs/README.md.
 /inputs/*.txt
+
+# Python keeps bytecode next to the source; nothing here imports across days.
+__pycache__/

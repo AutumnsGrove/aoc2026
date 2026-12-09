@@ -12,9 +12,12 @@ and where a `switch` was measured to be worth 85 µs), day 5 (C's `qsort` and
 `calloc` priced against plain C, then a part 2 big enough — 238 µs of Rust — that
 three of the five languages stop hiding inside their start-up), day 6 (the first
 answer that is not a number, and the first day C beats Rust on the allocator rather
-than on the algorithm) and day 7 (the first day whose two parts need different
+than on the algorithm) day 7 (the first day whose two parts need different
 algorithms — a fixed point, then a linear system — and the first day where a solve
-is milliseconds in every language, by nature rather than by accident).
+is milliseconds in every language, by nature rather than by accident) and day 9
+(the first day that needs a search, and the first where a language-specific bug —
+a Go slice sharing an array, a TypeScript bit running out — hid in only one of the
+five).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do

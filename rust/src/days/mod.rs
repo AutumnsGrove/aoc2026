@@ -136,9 +136,7 @@ pub const DAYS: &[Day] = &[
     Day {
         number: 9,
         part1: day09::part1,
-        // Part 2's text arrives only after part 1 is accepted; until then the
-        // pipeline prints an em dash there rather than a made-up number.
-        part2: None,
+        part2: Some(day09::part2),
     },
 ];
 /// Look a day up by number, with an error worth reading.

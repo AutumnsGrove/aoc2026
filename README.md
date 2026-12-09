@@ -35,16 +35,16 @@ what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
 Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
-2026-12-06, day 7 on 2026-12-07 and day 8 on 2026-12-08 — see the note about the
-load average below):
+2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08 and day 9 on 2026-12-09 — see the
+note about the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -68,29 +68,26 @@ and 8, with a system daemon holding a core at 99 % — so treat it as roughly 30
 pessimistic and re-record it when the laptop is quiet. It was not moved by hand:
 a number in this table is what a command printed, load average and all.
 
-Day 6's column was measured while the machine was busy — load average between 5
-and 8, with a system daemon holding a core at 99 % — so treat it as roughly 30 %
-pessimistic and re-record it when the laptop is quiet. It was not moved by hand:
-a number in this table is what a command printed, load average and all.
-
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 | Day 7 part 1 | Day 7 part 2 | Day 8 part 1 | Day 8 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs | 66.3 µs | 0.91 ms | 0.79 µs | 1.01 µs |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs | 116 µs | 1.56 ms | 1.08 µs | 0.63 µs |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs | 94.4 µs | 1.33 ms | 1.13 µs | 0.83 µs |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs | 467 µs | 2.65 ms | 14.0 µs | 9.0 µs |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms | 989 µs | 131 ms | 13.6 µs | 61.7 µs |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 | Day 7 part 1 | Day 7 part 2 | Day 8 part 1 | Day 8 part 2 | Day 9 part 1 | Day 9 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs | 66.3 µs | 0.91 ms | 0.79 µs | 1.01 µs | 438 µs | 1.79 ms |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs | 116 µs | 1.56 ms | 1.08 µs | 0.63 µs | 310 µs | 1.32 ms |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs | 94.4 µs | 1.33 ms | 1.13 µs | 0.83 µs | 693 µs | 2.77 ms |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs | 467 µs | 2.65 ms | 14.0 µs | 9.0 µs | 1.95 ms | 8.35 ms |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms | 989 µs | 131 ms | 13.6 µs | 61.7 µs | 22.0 ms | 121 ms |
 
-Day 3's, day 4's, day 5's, day 6's, day 7's and day 8's Python and Bun rows are
-best of 20, not 200: a solve is milliseconds to tens of them, and 200 of them would
+Day 3's, day 4's, day 5's, day 6's, day 7's, day 8's and day 9's Python and Bun
+rows are best of 20 or fewer, not 200: a solve is milliseconds to tens of them, and 200 of them would
 be a minute of waiting for the same answer. Day 7's part 2 is best of five, there
 and in Rust and C too: one solve is 1–130 ms, so five runs already say everything a
 hundred would. Day 6's whole row was measured on a busy machine, for the reason in
 the note above. Day 8's C row is batched — 1 000 solves per measurement, divided —
 because both of its parts are under a microsecond and `CLOCK_MONOTONIC` here ticks
-in whole microseconds.
+in whole microseconds. Day 9's Python and Bun rows are best of five and C's part 2
+best of three, because a part there is tens of milliseconds rather than tens of
+microseconds.
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -115,6 +112,46 @@ not as what Go costs. The same text handling in Bun and Python gives 1.8 ms and
 10.9 ms. C's part 1 row is also slower than Rust's for the reasons in
 [`results/README.md`](results/README.md): a static buffer and a written-out
 insertion sort, which Rust gets from `Vec` and `sort_unstable`.
+
+Day 9 is the first day that needs a **search**. Part 1 is a local rule: a trace
+tile connects in exactly two directions, six shapes and six pairs of four
+directions are the same set, so a burnt `.` is deducible by counting directions
+rather than by guessing glyphs — the directions a finished neighbour reaches back
+along are *required*, and the ones an obstruction, the edge, or a neighbour that
+connects elsewhere rules out are impossible. That leaves 1 705 tiles on this input
+and answers part 1 in 310 µs of Rust.
+
+Part 2 is the same board plus one global fact — every trace is a single closed
+circuit — and that fact is worth eight million nodes. Every tile still has exactly
+two connections, so the finished board is 2-regular: a set of disjoint loops that
+must be exactly one loop. So a connection that closes a loop while any tile is
+undecided is wrong. Depth-first over the tiles the local rule could not settle,
+fewest candidates first, and that rule alone turns 2^1705 into **909 nodes** —
+which is why part 2 is 1.32 ms of Rust rather than a timeout. Python's 121 ms is
+the same code with the same 909 nodes, and the multiplier is the interpreter doing
+twenty thousand domain lookups per node instead of a table load.
+
+Two bugs are worth keeping, because each showed up in exactly one of the five and
+neither would have been found by re-reading the Rust:
+
+- **Go's search walked off its own list.** `s.open` was passed as the propagation
+  queue, and `propagate` pops from the queue and appends the neighbours it wakes
+  up — into the same backing array, overwriting entries of `s.open` that the search
+  was still scanning. Two slices, one array. It made the search explore 64 million
+  nodes and find 20 736 complete boards that were not loops. Rust and Python have
+  no such edge in that place: a `&[u32]` cannot be appended to, and a Python list
+  copy is a copy.
+- **TypeScript's option loop stopped at bit 15.** The six shapes are `1 << shape`,
+  so `L` and `J` are bits 16 and 32, and `option < 16` quietly never tried them.
+  It passed the two small examples anyway. Direction masks are four bits; shape
+  masks are six, and the two widths sitting next to each other in one file is the
+  whole trap.
+
+The numbers also say something about part 2 as a *kind* of work: Rust 1.32 ms, C
+1.79 ms, Go 2.77 ms, Bun 8.35 ms, Python 121 ms. That is the widest spread of the
+month and the least surprising one — a search with an undo log and a union-find is
+pointer-chasing and table lookups, which is what the compiled four are for, and
+Python is doing it one interpreted bytecode at a time.
 
 Day 8 is the first day whose two halves disagree about which language is fastest,
 and it is worth reading because the disagreement is the same code measured twice.
