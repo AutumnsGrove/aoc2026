@@ -18,6 +18,7 @@ pub mod day05;
 pub mod day06;
 pub mod day07;
 pub mod day08;
+pub mod day09;
 
 use std::fmt;
 
@@ -131,6 +132,13 @@ pub const DAYS: &[Day] = &[
         number: 8,
         part1: day08::part1,
         part2: Some(day08::part2),
+    },
+    Day {
+        number: 9,
+        part1: day09::part1,
+        // Part 2's text arrives only after part 1 is accepted; until then the
+        // pipeline prints an em dash there rather than a made-up number.
+        part2: None,
     },
 ];
 /// Look a day up by number, with an error worth reading.
