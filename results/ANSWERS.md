@@ -24,6 +24,7 @@ in a chat window and not only on the Advent of Code site. When day 18 breaks day
 | 2026-12-08 | 8 | 2 | pwrgkbpwdqrggdbp | accepted |
 | 2026-12-09 | 9 | 1 | 8072985006 | accepted |
 | 2026-12-09 | 9 | 2 | 8701547557 | accepted |
+| 2026-12-10 | 10 | 1 | 38536363008 | pending |
 
 Rules for this table:
 
