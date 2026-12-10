@@ -17,7 +17,8 @@ algorithms — a fixed point, then a linear system — and the first day where a
 is milliseconds in every language, by nature rather than by accident) and day 9
 (the first day that needs a search, and the first where a language-specific bug —
 a Go slice sharing an array, a TypeScript bit running out — hid in only one of the
-five).
+five) and day 10 (the first day whose two parts are different problems: an
+assignment, then a shortest common word).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -551,6 +552,49 @@ which puts Python within 2× of TypeScript on that puzzle instead of 3×. The ta
 says Miniforge because that is what `make python` runs, and changing it would mean
 the yardstick depends on a downloaded interpreter rather than the one the machine
 has. `uv python uninstall 3.13` removes the comparison build.
+
+### Day 10: an assignment, then a shortest common word
+
+Part 1 is the assignment problem: every robot needs its own shelter, instructions
+move one robot one step, and moving them one at a time means a robot-to-shelter
+pair costs its plain BFS distance. The only choice is the pairing, and a subset DP
+over shelters (`best[mask]` = cheapest way to fill `mask` with the first
+`popcount(mask)` robots) solves each region exactly. On this input it is 23.6 µs
+in C, 40.6 µs in Rust, 196 µs in Go and Bun, and 2.89 ms in Python.
+
+Part 2 is broadcast mode: one direction for every robot, and a blocked robot
+waits. The crystals split each region into components, each with exactly one robot
+and one shelter, so a component is a deterministic automaton over that robot's
+cell. The answer is the shortest word that leaves every automaton on its shelter:
+A* through their product, with the largest remaining one-robot distance as the
+heuristic. The second region's product is 17^12 = 5.8·10^14 states; the heuristic
+turns it into 59 799 popped nodes and the answer 28. The remaining regions pop
+4 259 (27), 18 528 (35), 22 355 (72) and 132 413 (469).
+
+That makes day 10 the heaviest day of the month so far, and the first where a
+whole process is tens of milliseconds in the compiled languages:
+
+| Language | Part 1 (in process) | Part 2 (in process) | Whole process | Start-up |
+|---|---:|---:|---:|---:|
+| C | 23.6 µs | 45 174.0 µs | 51 462.9 µs | 1 912.2 µs |
+| Rust | 40.6 µs | 48 830.0 µs | 52 756.9 µs | 2 308.3 µs |
+| Go | 196 µs | 87 238.9 µs | 89 571.2 µs | 2 727.0 µs |
+| TypeScript (Bun) | 196 µs | 412 316.7 µs | 437 112.5 µs | 4 030.9 µs |
+| Python | 2 890.0 µs | 1 192 809.2 µs | 1 213 675.3 µs | 10 564.7 µs |
+
+Rust is behind C on part 2 for a reason worth naming: its visited table is
+`HashMap<u64, u32>` with SipHash, while C uses open addressing with a mix, so at
+135 000 states the hash cost is visible. It was not chased, because the whole
+year is 61 ms against the one-second budget. Python's part 2 is the interpreter
+doing the same 135 000-state search one bytecode at a time; Bun's is the same
+algorithm with `bigint` keys, which is why it is closer to Python than to Go here
+even though its part 1 beats Go's.
+
+The answer was verified independently of the program that produced it: every A*
+word was replayed against the original grids and finished with all robots on an
+`S`; the four smaller regions were re-solved by uninformed BFS (9.4 s of Python
+for the five-maze region, same answer); and an iterative-deepening search proved
+that the twelve-maze region has no word of length 27 and found one of length 28.
 
 ## What the numbers say
 

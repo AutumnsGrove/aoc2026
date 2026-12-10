@@ -35,16 +35,16 @@ what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
 Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
-2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08 and day 9 on 2026-12-09 — see the
-note about the load average below):
+2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08, day 9 on 2026-12-09 and
+day 10 on 2026-12-10 — see the note about the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Day 10 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 51 462.9 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 52 756.9 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 89 571.2 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 437 112.5 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 1 213 675.3 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -70,13 +70,13 @@ a number in this table is what a command printed, load average and all.
 
 In process, input already in memory, best of 200:
 
-| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 | Day 7 part 1 | Day 7 part 2 | Day 8 part 1 | Day 8 part 2 | Day 9 part 1 | Day 9 part 2 |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs | 66.3 µs | 0.91 ms | 0.79 µs | 1.01 µs | 438 µs | 1.79 ms |
-| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs | 116 µs | 1.56 ms | 1.08 µs | 0.63 µs | 310 µs | 1.32 ms |
-| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs | 94.4 µs | 1.33 ms | 1.13 µs | 0.83 µs | 693 µs | 2.77 ms |
-| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs | 467 µs | 2.65 ms | 14.0 µs | 9.0 µs | 1.95 ms | 8.35 ms |
-| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms | 989 µs | 131 ms | 13.6 µs | 61.7 µs | 22.0 ms | 121 ms |
+| Language | Day 1 part 1 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 | Day 7 part 1 | Day 7 part 2 | Day 8 part 1 | Day 8 part 2 | Day 9 part 1 | Day 9 part 2 | Day 10 part 1 | Day 10 part 2 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 4.0 µs | 0.34 µs | 3.45 µs | 0.71 ms | 3.43 ms | 114 µs | 94 µs | 3.3 µs | 251 µs | 60.5 µs | 51.9 µs | 66.3 µs | 0.91 ms | 0.79 µs | 1.01 µs | 438 µs | 1.79 ms | 23.6 µs | 45.17 ms |
+| Rust | 18.3 µs | 0.50 µs | 3.46 µs | 0.74 ms | 3.22 ms | 123 µs | 121 µs | 2.2 µs | 238 µs | 69.7 µs | 67.0 µs | 116 µs | 1.56 ms | 1.08 µs | 0.63 µs | 310 µs | 1.32 ms | 40.6 µs | 48.83 ms |
+| Go | 55.2 µs | 0.75 µs | 5.50 µs | 0.85 ms | 3.17 ms | 147 µs | 329 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs | 94.4 µs | 1.33 ms | 1.13 µs | 0.83 µs | 693 µs | 2.77 ms | 196 µs | 87.24 ms |
+| TypeScript (Bun) | 95.1 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs | 467 µs | 2.65 ms | 14.0 µs | 9.0 µs | 1.95 ms | 8.35 ms | 196 µs | 412.3 ms |
+| Python | 148.7 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms | 989 µs | 131 ms | 13.6 µs | 61.7 µs | 22.0 ms | 121 ms | 2.89 ms | 1.19 s |
 
 Day 3's, day 4's, day 5's, day 6's, day 7's, day 8's and day 9's Python and Bun
 rows are best of 20 or fewer, not 200: a solve is milliseconds to tens of them, and 200 of them would
@@ -87,7 +87,9 @@ the note above. Day 8's C row is batched — 1 000 solves per measurement, divid
 because both of its parts are under a microsecond and `CLOCK_MONOTONIC` here ticks
 in whole microseconds. Day 9's Python and Bun rows are best of five and C's part 2
 best of three, because a part there is tens of milliseconds rather than tens of
-microseconds.
+microseconds. Day 10's Python and Bun part 2 are best of five for the same reason,
+C's part 1 is a batch of 20 solves divided by 20, and its part 2 uses a volatile
+sink so clang cannot hoist the solve out of the timing loop.
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -112,6 +114,51 @@ not as what Go costs. The same text handling in Bun and Python gives 1.8 ms and
 10.9 ms. C's part 1 row is also slower than Rust's for the reasons in
 [`results/README.md`](results/README.md): a static buffer and a written-out
 insertion sort, which Rust gets from `Vec` and `sort_unstable`.
+
+Day 10 is the first day where the two parts are different **problems**, not two
+views of one: part 1 is an assignment, part 2 is a shortest common word.
+
+Part 1: every robot walks to its own shelter, and instructions move one robot one
+step. Because the robots can be moved one at a time, the cost of pairing robot `i`
+with shelter `j` is just the BFS distance between them; the only real choice is
+the pairing, which makes each region an assignment problem. The answer is the
+product of one exact subset DP per region — `best[mask]` is the cheapest way to
+fill the shelters in `mask` with the first `popcount(mask)` robots, so 2^12
+states cover a twelve-robot region in a few microseconds. On this input part 1 is
+23.6 µs in C and 40.6 µs in Rust.
+
+Part 2: one instruction goes to every robot, and a robot that cannot move waits.
+The crystals split each region into connected components, and on this lake every
+component holds exactly one robot and exactly one shelter — so robots never block
+each other, and a component is a deterministic automaton over the robot's cell: a
+direction either moves along an edge or is a self-loop. The task becomes the
+shortest word over four letters that leaves every automaton in its shelter, which
+is A* through the product of the automata.
+
+The product is the trap: the second region has twelve 17-cell mazes, 17^12 is
+5.8·10^14 states, and an uninformed search is not an option. The heuristic that
+saves it is the largest remaining single-robot distance to its shelter. One
+broadcast moves each robot at most one step, so the slowest robot is a lower bound
+on what is left, and the bound is consistent — a step changes it by at most one.
+That turns the same region into **59 799 popped nodes**, and finds 28. The other
+regions pop 4 259 (27), 18 528 (35), 22 355 (72) and 132 413 (469) nodes.
+
+That difference in work is the difference in the table: part 2 is 45.2 ms in C,
+48.8 ms in Rust, 87.2 ms in Go, 412 ms in Bun and 1.19 s in Python. Rust is behind
+C here for a reason worth knowing rather than hiding: the visited table is
+`std::collections::HashMap<u64, u32>`, whose default hasher is SipHash, while C's
+is thirty lines of open addressing with a splitmix-style mix. At 135 000 states
+that is 3.6 ms of Rust. It is left alone because the whole year is still 61 ms
+against the one-second budget — the simplest version first, and this one is not
+short of budget.
+
+The answer was checked three ways before it was believed. Every A* result was
+replayed as an actual instruction word against the original grids and finished
+with every robot on an `S`. The four smaller regions were solved again by plain
+uninformed BFS, which is 9.4 s of Python for region 2 and the same answer. The
+twelve-maze region cannot be solved that way, so an iterative-deepening search
+proved there is no word of length 27 and found one of length 28. The product of
+the five regions is 893 501 280.
 
 Day 9 is the first day that needs a **search**. Part 1 is a local rule: a trace
 tile connects in exactly two directions, six shapes and six pairs of four
