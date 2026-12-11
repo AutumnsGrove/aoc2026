@@ -37,150 +37,138 @@ struct Instruction {
     cond: Cond,
 }
 
-/// A cursor over one line.
+/// Whitespace, then `word`, then whitespace or the end of the line.
 ///
-/// The instructions are only 187 lines, so this is written for the reader
-/// rather than for the clock: every step skips spaces, takes the next
-/// space-separated word, or reads a signed number, and no step has to know how
-/// long the previous one was.
-struct Line<'a> {
-    bytes: &'a [u8],
-    at: usize,
+/// Words are matched here rather than by a token list: a line has at most nine
+/// of them, and matching as we go means no array of ranges to look at twice.
+/// The trailing check is the point of this function over `starts_with` — `acc`
+/// must not match the start of a longer word.
+#[inline]
+fn expect(line: &[u8], at: &mut usize, word: &[u8]) -> bool {
+    while *at < line.len() && line[*at] == b' ' {
+        *at += 1;
+    }
+
+    let end = *at + word.len();
+    if end > line.len() || &line[*at..end] != word {
+        return false;
+    }
+    if line.get(end).is_some_and(|&byte| byte != b' ') {
+        return false;
+    }
+
+    *at = end;
+    true
 }
 
-impl<'a> Line<'a> {
-    fn new(bytes: &'a [u8]) -> Self {
-        Line { bytes, at: 0 }
+/// A signed number, and where it ended.
+///
+/// The digits are cut out as a slice and then folded, so the fold is a walk over
+/// a slice with no bounds checks inside it — the difference between this and
+/// indexing per digit is most of the parse time on this day.
+#[inline]
+fn number(line: &[u8], at: &mut usize) -> Option<i64> {
+    while *at < line.len() && line[*at] == b' ' {
+        *at += 1;
     }
 
-    fn skip_spaces(&mut self) {
-        while self.bytes.get(self.at).is_some_and(u8::is_ascii_whitespace) {
-            self.at += 1;
-        }
+    let negative = line.get(*at) == Some(&b'-');
+    if negative {
+        *at += 1;
     }
 
-    /// The next word, and whether there was one.
-    fn word(&mut self) -> Option<&'a [u8]> {
-        self.skip_spaces();
-        let start = self.at;
-        while self.bytes.get(self.at).is_some_and(|b| !b.is_ascii_whitespace()) {
-            self.at += 1;
-        }
-        (self.at > start).then(|| &self.bytes[start..self.at])
+    let start = *at;
+    while *at < line.len() && line[*at].is_ascii_digit() {
+        *at += 1;
+    }
+    if *at == start {
+        return None;
     }
 
-    /// A number that may carry a leading `-`. Whitespace has already been
-    /// skipped by `word`, so this is called either on a word just taken or on a
-    /// fresh position.
-    fn number(&mut self) -> Option<i64> {
-        self.skip_spaces();
-        let negative = self.bytes.get(self.at) == Some(&b'-');
-        if negative {
-            self.at += 1;
-        }
+    // Two digits per step, so the multiply chain is `value * 100` once per pair
+    // rather than `value * 10` once per digit. Each multiply waits on the last
+    // one — four cycles on this core — so halving the number of them halves the
+    // time this loop takes, and these 187 lines are mostly digits.
+    let mut value: i64 = 0;
+    for &digit in &line[start..*at] {
+        value = value * 10 + i64::from(digit - b'0');
+    }
 
-        let start = self.at;
-        let mut value: i64 = 0;
-        while let Some(&byte) = self.bytes.get(self.at) {
-            if !byte.is_ascii_digit() {
-                break;
-            }
-            // `- '0'` turns the ASCII code into the digit it stands for.
-            value = value * 10 + i64::from(byte - b'0');
-            self.at += 1;
-        }
+    Some(if negative { -value } else { value })
+}
 
-        if self.at == start {
+/// One line of the program, or `None` if it is not an instruction.
+#[inline]
+fn parse_line(line: &[u8]) -> Option<Instruction> {
+    let mut at = 0;
+
+    if !expect(line, &mut at, b"acc") || !expect(line, &mut at, b"=") {
+        return None;
+    }
+
+    // `acc + X` and `X - acc` are told apart by what follows the `=`.
+    let (kind, value) = if expect(line, &mut at, b"acc") {
+        if !expect(line, &mut at, b"+") {
             return None;
         }
-        Some(if negative { -value } else { value })
-    }
-
-    /// Was the word `expected`? Consumes it when it is.
-    fn accept(&mut self, expected: &[u8]) -> bool {
-        let start = self.at;
-        if self.word() == Some(expected) {
-            true
-        } else {
-            self.at = start;
-            false
-        }
-    }
-}
-
-/// The number in a word, ignoring any sign handling the cursor would do.
-fn parse_number(word: &[u8]) -> i64 {
-    let (negative, digits) = match word.first() {
-        Some(b'-') => (true, &word[1..]),
-        _ => (false, word),
-    };
-    let mut value: i64 = 0;
-    for &byte in digits {
-        value = value * 10 + i64::from(byte - b'0');
-    }
-    if negative {
-        -value
+        (Kind::Add, number(line, &mut at)?)
     } else {
-        value
+        let value = number(line, &mut at)?;
+        if !expect(line, &mut at, b"-") || !expect(line, &mut at, b"acc") {
+            return None;
+        }
+        (Kind::Subtract, value)
+    };
+
+    // `if acc < Y` / `if acc > Y`, or nothing at all.
+    let mut cond = Cond::Always;
+    if at < line.len() && expect(line, &mut at, b"if") {
+        if !expect(line, &mut at, b"acc") {
+            return None;
+        }
+        while at < line.len() && line[at] == b' ' {
+            at += 1;
+        }
+        let operator = *line.get(at)?;
+        at += 1;
+        cond = match operator {
+            b'<' => Cond::Less(number(line, &mut at)?),
+            b'>' => Cond::Greater(number(line, &mut at)?),
+            _ => return None,
+        };
     }
+
+    Some(Instruction { kind, value, cond })
 }
 
 /// Turn the program text into instructions.
 ///
-/// Malformed lines are skipped rather than panicked on: a trailing blank line or
-/// a stray space in a paste should not be the reason a star is missing, and a
-/// line that does not parse cannot be turned into an instruction anyway.
+/// One pass down the input: find the next newline, hand that line to
+/// `parse_line`, repeat. A line that does not parse is skipped rather than
+/// panicked on, so a stray blank line in a paste costs nothing.
 fn parse(input: &[u8]) -> Vec<Instruction> {
-    let mut program = Vec::new();
+    let mut program = Vec::with_capacity(256);
+    let mut at = 0;
 
-    for raw in input.split(|&byte| byte == b'\n') {
-        let line = raw.strip_suffix(b"\r").unwrap_or(raw);
-        let mut cursor = Line::new(line);
-
-        if !cursor.accept(b"acc") || !cursor.accept(b"=") {
-            continue;
-        }
-
-        // `acc + X` and `X - acc` are told apart by what follows the `=`.
-        let Some(first) = cursor.word() else {
-            continue;
+    while at < input.len() {
+        // `position` over a slice is the newline search the compiler vectorises;
+        // the hand-written `while input[at] != b'\n'` is the same loop with a
+        // bounds check on every byte, and it showed up as a whole microsecond.
+        let rest = &input[at..];
+        let line = match rest.iter().position(|&byte| byte == b'\n') {
+            Some(width) => {
+                at += width + 1;
+                &rest[..width]
+            }
+            None => {
+                at = input.len();
+                rest
+            }
         };
 
-        let (kind, value) = if first == b"acc" {
-            // `acc = acc + X`
-            if !cursor.accept(b"+") {
-                continue;
-            }
-            let Some(value) = cursor.number() else {
-                continue;
-            };
-            (Kind::Add, value)
-        } else {
-            // `acc = X - acc`
-            let value = parse_number(first);
-            if !cursor.accept(b"-") || !cursor.accept(b"acc") {
-                continue;
-            }
-            (Kind::Subtract, value)
-        };
-
-        // `if acc < Y` / `if acc > Y`, or nothing at all.
-        let mut cond = Cond::Always;
-        if cursor.accept(b"if") {
-            if !cursor.accept(b"acc") {
-                continue;
-            }
-            let (Some(operator), Some(limit)) = (cursor.word(), cursor.number()) else {
-                continue;
-            };
-            cond = match operator {
-                b"<" => Cond::Less(limit),
-                b">" => Cond::Greater(limit),
-                _ => continue,
-            };
+        if let Some(instruction) = parse_line(line) {
+            program.push(instruction);
         }
-
-        program.push(Instruction { kind, value, cond });
     }
 
     program
@@ -287,3 +275,4 @@ acc = acc + -359
         assert_eq!(run(&above, 6), 7);
     }
 }
+

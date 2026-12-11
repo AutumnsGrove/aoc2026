@@ -130,13 +130,18 @@ def check():
     return 1 if problems else 0
 
 
-def best_ns(program, start):
-    """Fastest of BENCH_RUNS solves, in nanoseconds, measured from inside."""
+def best_ns(text):
+    """Fastest of BENCH_RUNS full solves, in nanoseconds, measured from inside.
+
+    The parse is inside the measurement on purpose: it is most of the work on
+    this day, and timing only the 187-instruction loop would compare a run with
+    a hole in it. The other four languages include their parse too.
+    """
     best = None
 
     for _ in range(BENCH_RUNS):
         started = time.perf_counter_ns()
-        run(program, start)
+        locate(text)
         elapsed = time.perf_counter_ns() - started
         if best is None or elapsed < best:
             best = elapsed
@@ -145,10 +150,7 @@ def best_ns(program, start):
 
 
 def bench(text):
-    # Parsing once and timing only `run` is deliberate: `parse` does the same
-    # work in every language and would swamp a 187-instruction loop.
-    program = parse(text)
-    print(f"best {best_ns(program, ITEM)} ns per solve (part 1)")
+    print(f"best {best_ns(text)} ns per solve (part 1)")
 
 
 def main(argv):

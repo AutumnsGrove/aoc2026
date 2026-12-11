@@ -139,13 +139,15 @@ function check(): number {
   return 1;
 }
 
+// The parse is inside the measurement on purpose: it is most of the work on this
+// day, and timing only the 187-instruction loop would compare a run with a hole
+// in it. The other four languages include their parse too.
 function bench(text: string): void {
-  const program = parse(text);
   let best = Number.POSITIVE_INFINITY;
 
   for (let attempt = 0; attempt < 200; attempt++) {
     const started = process.hrtime.bigint();
-    run(program, ITEM);
+    locate(text);
     best = Math.min(best, Number(process.hrtime.bigint() - started));
   }
 
