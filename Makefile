@@ -24,7 +24,7 @@ PY       := python3
 BUN      := bun
 
 # The days that exist in all five languages.
-YDAYS := 1 2 3 4 5 6 7 8 9 10
+YDAYS := 1 2 3 4 5 6 7 8 9 10 11
 
 # 1 -> 01, so a file name and the printed day always agree.
 pad = $(if $(filter 1 2 3 4 5 6 7 8 9,$(1)),0$(1),$(1))
