@@ -74,19 +74,31 @@ pbpaste > inputs/dayNN.txt
 make inputs      # writes sha256, line count, byte count to results/input-checksums.txt
 ```
 
-Then check the *shape*, never the contents:
+Then take a **census** of the shape, never the contents. Reduce the input to the
+handful of forms its lines take and count them: it is what tells you whether the
+puzzle is well-posed, and what tells you which parser to write, before any code
+exists.
 
 ```sh
-wc -l -c inputs/day01.txt
-LC_ALL=C grep -c -v '^[0-9]*[[:space:]]*$' inputs/day01.txt   # want 0
-sort -n inputs/day01.txt | uniq -c | awk '{print $1}' | sort -n | uniq -c
+wc -l -c inputs/dayNN.txt
+
+# A list of numbers (day 1): every line is a number, and the frequency
+# distribution says whether "three most" is unambiguous at all.
+LC_ALL=C grep -c -v '^[0-9]*[[:space:]]*$' inputs/dayNN.txt   # want 0
+sort -n inputs/dayNN.txt | uniq -c | awk '{print $1}' | sort -n | uniq -c
+
+# Structured lines (day 11): replace every number with N, count the rest.
+sed -E 's/-?[0-9]+/N/g' inputs/dayNN.txt | sort | uniq -c
 ```
 
-The last one is the frequency distribution: it tells you whether the answer is
-well-defined before you write any code. (Day 1, 2026: exactly one ID at the top
-count and two at the second, two at the bottom count and one at the next — which
-is what makes "three most" and "three least" unambiguous. If a boundary were tied,
-the puzzle would be ill-posed and the user needs to know.)
+Reach for the second by default. On day 11 it returned six shapes and showed that
+53 lines put a *negative* constant on the left of `X - acc` — a parser written
+from the puzzle text alone would have missed that until the answer was wrong.
+
+Day 1, 2026's distribution, for the record: exactly one ID at the top count and
+two at the second, two at the bottom count and one at the next — which is what
+makes "three most" and "three least" unambiguous. If a boundary were tied, the
+puzzle would be ill-posed and the user needs to know before solving it.
 
 **Success criteria**: `inputs/dayNN.txt` exists, `make inputs` lists it, and
 `git status` shows no change under `inputs/`.
@@ -97,6 +109,12 @@ Create `rust/src/days/dayNN.rs` with `pub fn part1(input: &[u8]) -> Answer`
 (`Answer::Number(x)`, or `Answer::Coords(x, y)` for a day that answers with a
 position), add
 `pub mod dayNN;` and one entry to `DAYS` in `rust/src/days/mod.rs`.
+
+**Part 2 usually does not exist yet.** The site only shows part 2 once part 1 has
+been submitted and accepted, so a day is solved in two halves: part 1 in Rust,
+part 1 in the four yardsticks (step 4), commit, user submits, and then part 2
+starts again at Rust. Register the day now with `part2: None` — the binary prints
+`part 2: —` until it is filled in, and every yardstick prints the same line.
 
 Conventions that have been earning their keep:
 
@@ -118,17 +136,29 @@ and `make bench` reports microseconds rather than milliseconds.
 
 ### 3. Verify independently before the user submits
 
-Do not send a number to the site because the program printed it. Re-derive it with
-a different tool, printing only aggregates — counts, products, never the raw IDs:
+Do not send a number to the site because the program printed it. Re-derive it in a
+**different tool, with a different structure**, printing only the aggregate that
+is the answer — never the raw rows, which is how an input ends up in the
+transcript.
 
-```sh
-sort -n inputs/day01.txt | uniq -c | sort -rn | head -3 \
-  | awk '{printf "count %d\n", $1; p = (p==0 ? $2+0 : p*($2+0))} END {printf "product %d\n", p}'
-```
+- Counting days (day 1): let `sort` and `uniq` count, print the product.
 
-**Success criteria**: the independent count produces the same product as Rust. If
-they disagree, the bug is in the Rust version and the site is not the place to find
-out.
+  ```sh
+  sort -n inputs/day01.txt | uniq -c | sort -rn | head -3 \
+    | awk '{printf "count %d\n", $1; p = (p==0 ? $2+0 : p*($2+0))} END {printf "product %d\n", p}'
+  ```
+
+- Simulation days (day 11): a throwaway Python program with `re.fullmatch` per
+  line and its own interpreter loop, printing the final accumulator *and* how
+  many instructions it ran. The count is the point — it proves the second parser
+  saw every line rather than skipping the ones it did not understand.
+
+The shape of the check is always the same: no shared code with the solve, no
+cleverness, and one number at the end.
+
+**Success criteria**: the independent tool produces the same number as Rust. If
+they disagree, the bug is in the Rust version and the site is not the place to
+find out.
 
 ### 4. The other four languages, in this order: C, Go, Python, TypeScript/Bun
 
@@ -148,8 +178,9 @@ Each implementation must:
 - be written the way that language would be written, not as Rust with different
   punctuation
 
-**Success criteria**: `make test` green — five self-checks and the Rust suite — and
-`make day N=x; make c; make go; make python; make ts` all print identical text.
+**Success criteria**: `make test` green — five self-checks and the Rust suite —
+and `make agree` reporting `agree` for the day. `make agree` diffs the five output
+lines themselves; do not settle for reading five lines and deciding they match.
 
 ### 5. Measure, and only then decide whether to optimise
 
@@ -164,8 +195,10 @@ make results   # appends to results/timings.csv
 
 ### 6. Record the answer
 
-Add a row to `results/ANSWERS.md` and `results/answers.csv`. `pending` until the
-site accepts, then flip to `accepted`. A rejected answer stays in the table.
+Add a row to `results/ANSWERS.md` and `results/answers.csv`, and update the day
+table in `README.md`. `AGENTS.md` wants all three in the same commit as the code.
+`pending` until the site accepts, then flip to `accepted`. A rejected answer stays
+in the table.
 
 **Success criteria**: both answer files carry the day/part, and the status matches
 what the site actually said.
@@ -208,6 +241,10 @@ push accepted.
   bench times a batch of solves per measurement and divides (`c/day02.c`); a C
   `--bench` that prints 0 ns is this, not a fast program. Rust's `Instant` and
   Go's `time.Now` are not rounded, which is why only the C bench batches.
+- **Every `--bench` must time the same span.** On day 11, Python and TypeScript
+  timed only the instruction loop while Rust, C and Go timed parse plus loop, and
+  the table claimed TypeScript was twice Rust's speed when it was eight times
+  slower. Parse inside the measurement in all five, or in none of them.
 - A C bench function that only *reads* globals will be hoisted out of the timing
   loop by clang. Write the result to a `volatile` sink or the measurement is of
   nothing — `c/day02.c` says so at the line.

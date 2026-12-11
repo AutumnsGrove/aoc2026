@@ -67,6 +67,7 @@ make day N=1    # one day, while solving it
 make bench      # best-of-200 timings per part, plus the whole pipeline
 make inner      # the same for all five languages, one line each
 make test       # cargo test, plus every language's self-check
+make agree      # the five implementations print the same line
 make time       # the rule
 make wall       # the rule again, repeated, reported in microseconds
 make c          # every yardstick day, in C

@@ -13,6 +13,7 @@
 #   make inputs     record the inputs' checksums (not the inputs)
 #   make answers    the answers so far
 #   make test       cargo test, plus every language's self-check, per day
+#   make agree      the five implementations print the same line, per day
 #
 # Every day gets a yardstick in all four other languages. Adding a day is: add
 # its number to YDAYS, then one file per language (c/dayNN.c, go/dayNN/main.go,
@@ -37,7 +38,7 @@ C_BINS    := $(foreach day,$(DAYS),target/day$(day))
 GO_BINS   := $(foreach day,$(DAYS),target/go/day$(day))
 YARD_DEPS := $(C_BINS) $(GO_BINS)
 
-.PHONY: default all day bench inner time wall c go python ts compare results inputs answers test fmt clean
+.PHONY: default all day bench inner time wall c go python ts compare results inputs answers test agree fmt clean
 
 default: all
 
@@ -134,6 +135,25 @@ test: $(YARD_DEPS)
 	  $(PY) python/day$$day.py --check | sed "s|^|day $$day  python  |" || exit 1; \
 	  $(BUN) ts/day$$day.ts --check | sed "s|^|day $$day  ts      |" || exit 1; \
 	done
+
+# `make test` proves every implementation agrees with the puzzle's worked example.
+# This proves something different and equally necessary: that the five agree with
+# each other, character for character. A formatter can differ while both are
+# right, and a reader diffing five lines by eye is how that gets missed.
+agree: $(RUST_BIN) $(YARD_DEPS)
+	@status=0; for day in $(SELECTED); do \
+	  distinct=$$( { ./$(RUST_BIN) $$((10#$$day)) 2>/dev/null; \
+	                ./target/day$$day; \
+	                ./target/go/day$$day; \
+	                $(PY) python/day$$day.py; \
+	                $(BUN) ts/day$$day.ts; } | sort -u ); \
+	  count=$$(printf '%s\n' "$$distinct" | wc -l | tr -d ' '); \
+	  if [ "$$count" = "1" ]; then \
+	    echo "day $$day  agree  $$distinct"; \
+	  else \
+	    echo "day $$day  DISAGREE"; printf '%s\n' "$$distinct"; status=1; \
+	  fi; \
+	done; exit $$status
 
 fmt:
 	cargo fmt --manifest-path rust/Cargo.toml

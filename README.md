@@ -14,6 +14,7 @@ make compare   # all five, on the same clock
 make c N=2     # one day in one yardstick language (c, go, python, ts)
 make results   # append this run to results/timings.csv
 make test      # cargo test + every language's self-check, every day
+make agree     # the five implementations print the same line, every day
 ```
 
 ## Why
