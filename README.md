@@ -345,7 +345,7 @@ accepted it.
 | 8 | Pass password word | ✔ | ✔ |
 | 9 | Mainboard traces | ✔ | ✔ |
 | 10 | Icy robot lake | ✔ | ✔ |
-| 11 | Warehouse software | ✔ | |
+| 11 | Warehouse software | ✔ | ✔ |
 
 ## Layout
 
