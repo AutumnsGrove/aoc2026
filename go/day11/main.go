@@ -3,8 +3,8 @@
 // Same rule as the other four implementations: the whole process, reading
 // inputs/day11.txt from the repository root, printing the same line as they do.
 //
-// The machine has one register and no jumps, so the program is straight-line and
-// the "algorithm" is a walk over a slice. The Go worth reading is the parser:
+// The machine has one register and no jumps, so part 1 is straight-line and the
+// "algorithm" is a walk over a slice. The Go worth reading there is the parser:
 //
 //   - `strings.Fields` splits on any run of whitespace, so a line arrives as
 //     `["acc", "=", "acc", "+", "-8"]` or `["acc", "=", "1538", "-", "acc"]` and
@@ -15,11 +15,18 @@
 //   - `[]instruction` grows from an empty slice with a capacity hint; Go's
 //     append is the idiomatic container, and one allocation for 187 items does
 //     not need to be out-thought.
+//
+// Part 2 inverts the program over intervals of values, and there the Go idiom is
+// the one worth knowing: `sorted[:0]` reuses the backing array as the destination
+// of the merge, so the per-step allocation is the growth of `next` and nothing
+// else. Reads always run ahead of writes in that merge, which is what makes
+// writing into the same slice safe.
 package main
 
 import (
 	"fmt"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -139,8 +146,117 @@ func locate(raw []byte) int64 {
 	return run(parse(raw), item)
 }
 
+// unbounded is "no bound in this direction". The constants are about 10^14 and
+// there are 187 of them, so a bound can drift by at most about 10^17; 2^60 is
+// far enough away that no real bound can reach it.
+const unbounded int64 = 1 << 60
+
+// span is an inclusive range of values: lo..=hi.
+type span struct {
+	lo, hi int64
+}
+
+func intersect(a, b span) (span, bool) {
+	lo, hi := a.lo, a.hi
+	if b.lo > lo {
+		lo = b.lo
+	}
+	if b.hi < hi {
+		hi = b.hi
+	}
+	return span{lo, hi}, lo <= hi
+}
+
+// invert undoes one instruction over a whole interval. `acc + X` inverts to
+// `acc - X`; `X - acc` inverts to itself with the ends swapped, because
+// subtracting from X turns the interval inside out.
+func invert(kind op, value int64, s span) span {
+	if kind == add {
+		return span{s.lo - value, s.hi - value}
+	}
+	return span{value - s.hi, value - s.lo}
+}
+
+// preimageCount is part 2: how many starting values end at target.
+//
+// The set of values that still reach the target is carried backwards as disjoint
+// intervals. One instruction turns an interval into at most two: the values
+// where it ran, inverted, and the values where it skipped, which are unchanged
+// but only where the guard is false. Merging touching intervals after each step
+// is what keeps this at a few hundred thousand spans instead of 2^84.
+func preimageCount(program []instruction, target int64) uint64 {
+	spans := []span{{target, target}}
+
+	for i := len(program) - 1; i >= 0; i-- {
+		insn := program[i]
+		next := make([]span, 0, len(spans)*2)
+
+		for _, s := range spans {
+			if insn.cond == always {
+				next = append(next, invert(insn.op, insn.value, s))
+				continue
+			}
+
+			var ran, skipped span
+			if insn.cond == less {
+				if insn.op == add {
+					ran = span{-unbounded, insn.limit + insn.value - 1}
+				} else {
+					ran = span{insn.value - insn.limit + 1, unbounded}
+				}
+				skipped = span{insn.limit, unbounded}
+			} else {
+				if insn.op == add {
+					ran = span{insn.limit + insn.value + 1, unbounded}
+					skipped = span{-unbounded, insn.limit}
+				} else {
+					ran = span{-unbounded, insn.value - insn.limit - 1}
+					skipped = span{-unbounded, insn.limit}
+				}
+			}
+
+			if hit, ok := intersect(s, ran); ok {
+				next = append(next, invert(insn.op, insn.value, hit))
+			}
+			if hit, ok := intersect(s, skipped); ok {
+				next = append(next, hit)
+			}
+		}
+
+		sort.Slice(next, func(a, b int) bool { return next[a].lo < next[b].lo })
+
+		// Merge in place: `merged` starts at the front of `next` and can never
+		// overtake the element being read.
+		merged := next[:0]
+		for _, s := range next {
+			if n := len(merged); n > 0 && s.lo <= merged[n-1].hi+1 {
+				if s.hi > merged[n-1].hi {
+					merged[n-1].hi = s.hi
+				}
+				continue
+			}
+			merged = append(merged, s)
+		}
+		spans = merged
+	}
+
+	var total uint64
+	for _, s := range spans {
+		if s.lo <= -unbounded || s.hi >= unbounded {
+			panic("an unbounded set of starting values would be infinitely many answers")
+		}
+		total += uint64(s.hi - s.lo + 1)
+	}
+	return total
+}
+
+// locateAll is part 2 on the input bytes: parse, then invert.
+func locateAll(raw []byte) uint64 {
+	return preimageCount(parse(raw), item)
+}
+
 func report(raw []byte) {
-	fmt.Printf("day 11  part 1: %d  part 2: —\n", locate(raw))
+	fmt.Printf("day 11  part 1: %d  part 2: %d\n", locate(raw), locateAll(raw))
 }
 
 func check() int {
@@ -159,8 +275,9 @@ acc = acc + -359
 `
 
 	got := locate([]byte(example))
-	if got != 3545 {
-		fmt.Printf("example -> %d (want 3545)\n", got)
+	locations := locateAll([]byte(example))
+	if got != 3545 || locations != 40 {
+		fmt.Printf("example -> %d at %d locations (want 3545 and 40)\n", got, locations)
 		fmt.Println("WRONG")
 		return 1
 	}
@@ -170,23 +287,27 @@ acc = acc + -359
 }
 
 func bench(raw []byte) {
-	parts := []struct {
-		name  string
-		solve func([]byte) int64
-	}{{"part 1", locate}}
-
-	for _, part := range parts {
-		best := time.Duration(0)
-		for run := 0; run < 200; run++ {
-			started := time.Now()
-			part.solve(raw)
-			elapsed := time.Since(started)
-			if best == 0 || elapsed < best {
-				best = elapsed
-			}
+	// Part 2 is milliseconds rather than microseconds, so it gets fewer runs:
+	// best-of-200 would spend a minute finding nothing more than best-of-10.
+	best := time.Duration(0)
+	for run := 0; run < 200; run++ {
+		started := time.Now()
+		locate(raw)
+		if elapsed := time.Since(started); best == 0 || elapsed < best {
+			best = elapsed
 		}
-		fmt.Printf("best %d ns per solve (%s)\n", best.Nanoseconds(), part.name)
 	}
+	fmt.Printf("best %d ns per solve (part 1)\n", best.Nanoseconds())
+
+	best = 0
+	for run := 0; run < 10; run++ {
+		started := time.Now()
+		locateAll(raw)
+		if elapsed := time.Since(started); best == 0 || elapsed < best {
+			best = elapsed
+		}
+	}
+	fmt.Printf("best %d ns per solve (part 2)\n", best.Nanoseconds())
 }
 
 func main() {

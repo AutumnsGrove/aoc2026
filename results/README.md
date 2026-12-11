@@ -17,8 +17,9 @@ algorithms — a fixed point, then a linear system — and the first day where a
 is milliseconds in every language, by nature rather than by accident) and day 9
 (the first day that needs a search, and the first where a language-specific bug —
 a Go slice sharing an array, a TypeScript bit running out — hid in only one of the
-five) and day 10 (the first day whose two parts are different problems: an
-assignment, then a shortest common word).
+five) day 10 (the first day whose two parts are different problems: an
+assignment, then a shortest common word) and day 11 (the first day whose part 2 is
+an inversion, and the first where inverting costs a thousand times running).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -131,16 +132,16 @@ pass over the bytes.
 
 | Language | Day 1 part 1 | Day 1 part 2 | Day 2 part 1 | Day 2 part 2 | Day 3 part 1 | Day 3 part 2 | Day 4 part 1 | Day 4 part 2 | Day 5 part 1 | Day 5 part 2 | Day 6 part 1 | Day 6 part 2 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.3 µs | 250.6 µs | 60.5 µs | 51.9 µs |
-| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs | 238.3 µs | 69.7 µs | 67.0 µs |
-| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µs |
-| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µs |
-| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 ms |
+| C | 4.0 µs | 4.0 µs | 0.34 µs | 3.45 µs | 705 µs | 3.43 ms | 113.7 µs | 94.0 µs | 3.3 µs | 250.6 µs | 60.5 µs | 51.9 µ |
+| Rust | 18.3 µs | 17.5 µs | 0.50 µs | 3.46 µs | 742 µs | 3.22 ms | 122.6 µs | 121.0 µs | 2.2 µs | 238.3 µs | 69.7 µs | 67.0 µ |
+| Go | 55.2 µs | 35.7 µs | 0.75 µs | 5.50 µs | 851 µs | 3.17 ms | 146.7 µs | 328.6 µs | 4.4 µs | 1.19 ms | 85.0 µs | 84.9 µ |
+| TypeScript (Bun) | 95.1 µs | 89.9 µs | 13.2 µs | 16.7 µs | 3.0 ms | 7.8 ms | 0.45 ms | 0.40 ms | 26.0 µs | 1.81 ms | 752 µs | 717 µ |
+| Python | 148.7 µs | 153.4 µs | 42.5 µs | 145.1 µs | 39.3 ms | 114.5 ms | 7.2 ms | 8.6 ms | 30.1 µs | 10.9 ms | 2.04 ms | 2.00 m |
 
 Day 3's, day 4's, day 5's and day 6's Python and Bun rows are **best of 20**: a
 solve is tens of milliseconds and 200 of them is a minute of waiting for the same
-answer. The other rows are best of 200. Day 6's whole row was measured with the
-machine at load average 5 to 8; see [Noise](#noise).
+answer. The other rows are best of 200. Day 6's whole row was measured with the machine
+at load average 5 to 8; see [Noise](#noise).
 
 **Only day 1's C row uses a different algorithm** — a counting array instead of a
 sort — and it is the fastest row because of it. Rust, Go, Python and TypeScript all
@@ -595,6 +596,62 @@ word was replayed against the original grids and finished with all robots on an
 `S`; the four smaller regions were re-solved by uninformed BFS (9.4 s of Python
 for the five-maze region, same answer); and an iterative-deepening search proved
 that the twelve-maze region has no word of length 27 and found one of length 28.
+
+### Day 11: inverting a program costs a thousand times running it
+
+Part 1 is 187 lines of straight-line code with no jumps, so solving it is one
+pass over an array of instructions: 5.2 µs in Rust and 3.9 µs in C, nearly all of
+it the parse, because the run itself is about 0.2 µs. Part 2 asks for *every*
+location ID that runs through the software to item 2026 — 155 439 761 028 580 of
+them, spread over ±10^14, so the inversion is done backwards over intervals of values — one instruction turns an
+interval into at most two, and merging touching intervals after each step keeps
+the set at 123 392 spans instead of 2^84.
+
+| In process | Part 1 | Part 2 | Part 2 ÷ Part 1 |
+|---|---:|---:|---:|
+| Rust | 5.2 µs | 6.95 ms | 1 337× |
+| C | 3.9 µs | 12.29 ms | 3 151× |
+| Go | 17.9 µs | 22.48 ms | 1 256× |
+| TypeScript (Bun) | 48.6 µs | 36.16 ms | 744× |
+| Python | 108.4 µs | 242.90 ms | 2 241× |
+
+- **The part-to-part ratio, not the language, is the story.** From a run to an
+  inversion is three orders of magnitude in every language, and the ratios differ
+  by 4× across five languages whose part 1 differs by 28×. Nothing about this day
+  says which language is fast; it says which *problem* is expensive.
+- **C is slower than Rust, and it is `qsort`.** Both implementations sort about
+  250 000 intervals per instruction. Rust's `sort_unstable` is monomorphised and
+  inlines its comparator; `qsort` calls one through a function pointer, and that
+  is most of the 12.29 ms against 6.95 ms. The sort is avoidable — the list coming
+  in is already ordered and each step only inverts or splits — but it has not been
+  done: 12 ms is 1.2 % of the one-second budget, and an optimisation without a
+  measured need is how a repo grows code it cannot explain.
+- **Bun and Python are in their element here for once, relatively.** 36 ms and
+  243 ms are large numbers, but both are 744× and 2 241× their own part 1, i.e.
+  less relatively worse than C. The work is `sort()` on lists and integer
+  arithmetic, which both runtimes do in their own C++, not in a loop they
+  interpret. Python's process number — 255 221 µs — is the first in this file that
+  a *solve* sets rather than interpreter start-up.
+
+**Where the day sits in the whole-process table.** Rust 11 285.6 µs, C 15 182.1 µs,
+Go 26 404.3 µs, TypeScript 52 010.4 µs and Python 255 221.4 µs, best of 20, against
+a Rust start-up of 2 234.7 µs. Rust and C swap places here: C's part 1 is faster
+and its inversion is not, which is the reminder that a process number is the sum of
+the two parts and of arriving.
+
+Every number above is best of N with N chosen per language: 200 for part 1
+(microseconds), and for part 2 — 7 ms to 243 ms — 10 in Go, 5 in TypeScript, 3 in
+Python, and one run per measurement in C, whose `--bench` batches solves only when
+one solve is under the clock's grain.
+
+**How the number was checked.** The interval inversion was written twice, in Rust
+and in a throwaway Python file, and neither shares a line with the other. The
+Python one was fuzzed against brute force on 300 random small programs (2 to 9
+instructions, constants in ±40), where every answer is inside a window a loop can
+walk, and every one agreed. On the real input, all 123 392 spans were then probed
+four times: the two endpoints must land on 2026, and the points just outside must
+not. 493 568 probes, no disagreements. The worked example is the other check: the
+inversion returns exactly the 40 location IDs the puzzle lists, 412 to 507.
 
 ## What the numbers say
 

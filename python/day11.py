@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Day 11 in Python: the parser is the program.
+"""Day 11 in Python: the parser is the program, and part 2 is intervals.
 
 Same rule as the other four implementations: the whole process, reading
 inputs/day11.txt from the repository root, printing the same line as they do.
@@ -8,6 +8,15 @@ The machine has one register and no jumps, so there is nothing clever to do with
 the execution — it is 187 steps of arithmetic. What this file is about is getting
 the 187 lines into a shape Python runs cheaply, and the lesson is the same one as
 days 1 and 2: let C do the splitting.
+
+Part 2 inverts the software: every starting value that ends at 2026. Brute force
+is out — the answers run to ±10^14 — so the set of values that still reach 2026
+is carried backwards as a list of intervals. One instruction turns an interval
+into at most two, and merging touching intervals after each step keeps the list
+at a few hundred thousand entries instead of 2^84. Python is a decent fit for the
+inversion and a poor fit for the run: the interval bookkeeping is ~23 M cheap
+operations and wins on the language's `sort()` and list slicing rather than on
+raw arithmetic speed.
 
 - `line.split()` is a C-level split on any run of whitespace, so no regex, no
   `re` module, and no Python-level character loop anywhere in the parse.
@@ -101,6 +110,75 @@ def locate(text):
     return run(parse(text), ITEM)
 
 
+# "No bound in this direction". The constants are about 10^14 and a bound can
+# drift by about 10^17 at most, so this is unmistakably past any real bound.
+UNBOUNDED = 1 << 100
+
+
+def preimage(program, target):
+    """Every starting value whose run ends at `target`, as sorted intervals.
+
+    Each step backwards reads an interval of post-values and produces at most
+    two intervals of pre-values:
+
+    - the values where the instruction **ran**, inverted. Inverting `acc + X` is
+      `acc - X`; inverting `X - acc` is itself with the ends swapped.
+    - the values where it **skipped**, which are unchanged, but only where the
+      guard is false.
+
+    Those two are the halves of the guard's threshold, which is why a guard costs
+    a comparison rather than a search.
+    """
+    spans = [(target, target)]
+
+    for kind, value, comparison, limit in reversed(program):
+        nxt = []
+
+        for lo, hi in spans:
+            if comparison is None:
+                nxt.append((lo - value, hi - value) if kind is not None else (value - hi, value - lo))
+                continue
+
+            below = comparison is operator.lt
+            if kind is operator.add:
+                ran = (-UNBOUNDED, limit + value - 1) if below else (limit + value + 1, UNBOUNDED)
+                skipped = (limit, UNBOUNDED) if below else (-UNBOUNDED, limit)
+                inverse = lambda span: (span[0] - value, span[1] - value)
+            else:
+                ran = (value - limit + 1, UNBOUNDED) if below else (-UNBOUNDED, value - limit - 1)
+                skipped = (limit, UNBOUNDED) if below else (-UNBOUNDED, limit)
+                inverse = lambda span: (value - span[1], value - span[0])
+
+            hit = (max(lo, ran[0]), min(hi, ran[1]))
+            if hit[0] <= hit[1]:
+                nxt.append(inverse(hit))
+            hit = (max(lo, skipped[0]), min(hi, skipped[1]))
+            if hit[0] <= hit[1]:
+                nxt.append(hit)
+
+        # Touching intervals are the same set of values, and merging them is what
+        # keeps this linear instead of exponential.
+        nxt.sort()
+        merged = []
+        for span in nxt:
+            if merged and span[0] <= merged[-1][1] + 1:
+                if span[1] > merged[-1][1]:
+                    merged[-1] = (merged[-1][0], span[1])
+            else:
+                merged.append(span)
+        spans = merged
+
+    if any(lo <= -UNBOUNDED or hi >= UNBOUNDED for lo, hi in spans):
+        raise AssertionError("an unbounded set of starting values is infinitely many answers")
+
+    return spans
+
+
+def locate_all(text):
+    """Part 2: how many location IDs run through the software to item number."""
+    return sum(hi - lo + 1 for lo, hi in preimage(parse(text), ITEM))
+
+
 # The software the puzzle works through, and where it puts item 2026.
 EXAMPLE = """\
 acc = acc + 48 if acc < 460
@@ -117,6 +195,7 @@ acc = 4769 - acc if acc < 2385
 acc = acc + -359
 """
 EXAMPLE_LOCATION = 3545
+EXAMPLE_LOCATIONS = 40
 
 
 def check():
@@ -126,12 +205,16 @@ def check():
     if where != EXAMPLE_LOCATION:
         problems.append(f"example -> {where} (want {EXAMPLE_LOCATION})")
 
+    locations = locate_all(EXAMPLE)
+    if locations != EXAMPLE_LOCATIONS:
+        problems.append(f"example locations -> {locations} (want {EXAMPLE_LOCATIONS})")
+
     print("\n".join(problems) if problems else "ok")
     return 1 if problems else 0
 
 
-def best_ns(text):
-    """Fastest of BENCH_RUNS full solves, in nanoseconds, measured from inside.
+def best_ns(solve, text, runs):
+    """Fastest of `runs` full solves, in nanoseconds, measured from inside.
 
     The parse is inside the measurement on purpose: it is most of the work on
     this day, and timing only the 187-instruction loop would compare a run with
@@ -139,9 +222,9 @@ def best_ns(text):
     """
     best = None
 
-    for _ in range(BENCH_RUNS):
+    for _ in range(runs):
         started = time.perf_counter_ns()
-        locate(text)
+        solve(text)
         elapsed = time.perf_counter_ns() - started
         if best is None or elapsed < best:
             best = elapsed
@@ -150,7 +233,10 @@ def best_ns(text):
 
 
 def bench(text):
-    print(f"best {best_ns(text)} ns per solve (part 1)")
+    # Part 1 is microseconds, part 2 is seconds in Python: best-of-3 is already
+    # finding the fast run of the second, and best-of-200 would take five minutes.
+    print(f"best {best_ns(locate, text, BENCH_RUNS)} ns per solve (part 1)")
+    print(f"best {best_ns(locate_all, text, 3)} ns per solve (part 2)")
 
 
 def main(argv):
@@ -168,7 +254,7 @@ def main(argv):
         bench(text)
         return 0
 
-    print(f"day 11  part 1: {locate(text)}  part 2: —")
+    print(f"day 11  part 1: {locate(text)}  part 2: {locate_all(text)}")
     return 0
 
 

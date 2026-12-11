@@ -3,9 +3,15 @@
 // Same rule as the other four implementations: the whole process, reading
 // inputs/day11.txt from the repository root, printing the same line as they do.
 //
-// The machine has one register and no jumps, so the program is straight-line
-// code and the interesting half of this file is the parse. What is JavaScript
-// here rather than Rust with different punctuation:
+// The machine has one register and no jumps, so part 1 is straight-line code and
+// the interesting half of this file is the parse. Part 2 inverts the program over
+// intervals of values, and there the JavaScript fact worth knowing is that
+// `Infinity` is a real number: the arithmetic works, the comparisons work, and a
+// bound only becomes infinite where the puzzle has no bound, so no sentinel
+// constant is needed. Every finite bound here stays under 10^15, which is well
+// inside the 2^53 a double represents exactly.
+//
+// What is JavaScript here rather than Rust with different punctuation:
 //
 //   - `readFileSync(INPUT, "ascii")` gives a string directly. Every other
 //     implementation works on bytes; here the language's natural text unit is
@@ -32,6 +38,7 @@ const INPUT = "inputs/day11.txt";
 const ITEM = 2026;
 
 const EXAMPLE_LOCATION = 3545;
+const EXAMPLE_LOCATIONS = 40;
 
 // `add` is `acc = acc + value`; `subtract` is `acc = value - acc`.
 type Op = "add" | "subtract";
@@ -109,6 +116,108 @@ function locate(text: string): number {
   return run(parse(text), ITEM);
 }
 
+// An inclusive range of values: lo..=hi. `-Infinity` and `Infinity` are the open
+// ends, and they need no special case anywhere below.
+interface Span {
+  lo: number;
+  hi: number;
+}
+
+function intersect(a: Span, b: Span): Span | null {
+  const lo = Math.max(a.lo, b.lo);
+  const hi = Math.min(a.hi, b.hi);
+  return lo <= hi ? { lo, hi } : null;
+}
+
+// Undo one instruction over a whole interval. `acc + X` inverts to `acc - X`;
+// `X - acc` inverts to itself with the ends swapped, because subtracting from X
+// turns the interval inside out.
+function invert(op: Op, value: number, span: Span): Span {
+  return op === "add"
+    ? { lo: span.lo - value, hi: span.hi - value }
+    : { lo: value - span.hi, hi: value - span.lo };
+}
+
+// Part 2: every starting value whose run ends at `target`, as sorted intervals.
+//
+// One step backwards reads an interval of post-values and produces at most two:
+// the values where the instruction ran, inverted, and the values where it
+// skipped, unchanged but only where the guard is false. Those two are the halves
+// of the guard's threshold, so a guard costs a comparison, not a search. Merging
+// touching intervals after each step is what keeps the list small.
+function preimage(program: readonly Instruction[], target: number): Span[] {
+  let spans: Span[] = [{ lo: target, hi: target }];
+
+  for (let index = program.length - 1; index >= 0; index--) {
+    const instruction = program[index];
+    const value = instruction.value;
+    const next: Span[] = [];
+
+    for (const span of spans) {
+      if (instruction.comparison === undefined) {
+        next.push(invert(instruction.op, value, span));
+        continue;
+      }
+
+      const below = instruction.comparison === "<";
+      const limit = instruction.limit;
+      let ran: Span;
+      let skipped: Span;
+
+      if (instruction.op === "add") {
+        ran = below
+          ? { lo: Number.NEGATIVE_INFINITY, hi: limit + value - 1 }
+          : { lo: limit + value + 1, hi: Number.POSITIVE_INFINITY };
+      } else {
+        ran = below
+          ? { lo: value - limit + 1, hi: Number.POSITIVE_INFINITY }
+          : { lo: Number.NEGATIVE_INFINITY, hi: value - limit - 1 };
+      }
+      skipped = below
+        ? { lo: limit, hi: Number.POSITIVE_INFINITY }
+        : { lo: Number.NEGATIVE_INFINITY, hi: limit };
+
+      const hitRan = intersect(span, ran);
+      if (hitRan !== null) {
+        next.push(invert(instruction.op, value, hitRan));
+      }
+      const hitSkipped = intersect(span, skipped);
+      if (hitSkipped !== null) {
+        next.push(hitSkipped);
+      }
+    }
+
+    next.sort((a, b) => a.lo - b.lo);
+    const merged: Span[] = [];
+    for (const span of next) {
+      const last = merged[merged.length - 1];
+      if (last !== undefined && span.lo <= last.hi + 1) {
+        last.hi = Math.max(last.hi, span.hi);
+      } else {
+        merged.push({ lo: span.lo, hi: span.hi });
+      }
+    }
+    spans = merged;
+  }
+
+  const unbounded = spans.some(
+    (span) => !Number.isFinite(span.lo) || !Number.isFinite(span.hi),
+  );
+  if (unbounded) {
+    throw new Error("an unbounded set of starting values is infinitely many answers");
+  }
+
+  return spans;
+}
+
+// Part 2 on the text: parse, then invert, then count.
+function locateAll(text: string): number {
+  return preimage(parse(text), ITEM).reduce(
+    (total, span) => total + (span.hi - span.lo + 1),
+    0,
+  );
+}
+
 const EXAMPLE = `acc = acc + 48 if acc < 460
 acc = 1538 - acc
 acc = 2109 - acc if acc > 1055
@@ -124,17 +233,20 @@ acc = acc + -359
 `;
 
 function report(text: string): void {
-  console.log(`day 11  part 1: ${locate(text)}  part 2: —`);
+  console.log(`day 11  part 1: ${locate(text)}  part 2: ${locateAll(text)}`);
 }
 
 function check(): number {
   const where = locate(EXAMPLE);
-  if (where === EXAMPLE_LOCATION) {
+  const locations = locateAll(EXAMPLE);
+  if (where === EXAMPLE_LOCATION && locations === EXAMPLE_LOCATIONS) {
     console.log("ok");
     return 0;
   }
 
-  console.log(`example -> ${where} (want ${EXAMPLE_LOCATION})`);
+  console.log(
+    `example -> ${where} at ${locations} locations (want ${EXAMPLE_LOCATION} and ${EXAMPLE_LOCATIONS})`,
+  );
   console.log("WRONG");
   return 1;
 }
@@ -142,16 +254,24 @@ function check(): number {
 // The parse is inside the measurement on purpose: it is most of the work on this
 // day, and timing only the 187-instruction loop would compare a run with a hole
 // in it. The other four languages include their parse too.
+//
+// Part 2 gets fewer runs: it is milliseconds rather than microseconds, and
+// best-of-200 would take a minute to find nothing better than best-of-5.
 function bench(text: string): void {
-  let best = Number.POSITIVE_INFINITY;
+  for (const [name, solve, runs] of [
+    ["part 1", locate, 200],
+    ["part 2", locateAll, 5],
+  ] as const) {
+    let best = Number.POSITIVE_INFINITY;
 
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const started = process.hrtime.bigint();
-    locate(text);
-    best = Math.min(best, Number(process.hrtime.bigint() - started));
+    for (let attempt = 0; attempt < runs; attempt++) {
+      const started = process.hrtime.bigint();
+      solve(text);
+      best = Math.min(best, Number(process.hrtime.bigint() - started));
+    }
+
+    console.log(`best ${best} ns per solve (${name})`);
   }
-
-  console.log(`best ${best} ns per solve (part 1)`);
 }
 
 function main(argv: string[]): number {

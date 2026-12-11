@@ -7,8 +7,18 @@
 //! at the item number, run every line top to bottom once, and `acc` afterwards
 //! is the location ID.
 //!
-//! There is no branching, so the program runs straight through in one pass: the
-//! work is parsing the lines, not executing them.
+//! Part 1 is straight-line code: no branches in the program, so one pass over
+//! the instructions, and the work is parsing.
+//!
+//! Part 2 inverts it: every location ID whose run ends at 2026. Brute force is
+//! out — the answers run to ±10^14 — so the inversion is done on *intervals*.
+//! Walk the program backwards carrying a set of intervals of values that still
+//! reach 2026, one instruction at a time. Every instruction is affine with slope
+//! ±1, so it maps an interval to an interval and its inverse does the same; the
+//! only thing that complicates a step is a guard, which splits the set in two —
+//! the values where it ran, inverted, and the values where it skipped, left
+//! alone. Merge touching intervals after every step and the set stays small
+//! (123,392 intervals for this input, from a single starting value).
 
 use super::Answer;
 
@@ -210,6 +220,180 @@ pub fn part1(input: &[u8]) -> Answer {
     Answer::Number(solve(input) as u64)
 }
 
+/// Where an interval stops being an interval.
+///
+/// A span bound is either a real number or this, meaning "no bound in this
+/// direction". `i128` keeps every intermediate value far from overflowing: the
+/// constants are about 10^14 and there are 187 of them, so a bound can drift by
+/// at most 10^17, and this is 10^30.
+const UNBOUNDED: i128 = 1 << 100;
+
+/// An inclusive interval of integers: every value in `lo..=hi`.
+#[derive(Clone, Copy)]
+struct Span {
+    lo: i128,
+    hi: i128,
+}
+
+impl Span {
+    /// The values in both spans, or nothing when they miss each other.
+    fn intersect(self, other: Span) -> Option<Span> {
+        let lo = self.lo.max(other.lo);
+        let hi = self.hi.min(other.hi);
+        (lo <= hi).then_some(Span { lo, hi })
+    }
+}
+
+/// Undo one instruction: the values it could have been given to produce every
+/// value in `span`.
+///
+/// Both instructions are invertible on their own — `acc + X` inverts to
+/// `acc - X`, and `X - acc` inverts to itself — so this is the same arithmetic
+/// as the forward step, with the ends of the span the other way round for a
+/// subtraction, because subtracting from X turns the interval inside out.
+fn invert(kind: Kind, value: i128, span: Span) -> Span {
+    match kind {
+        Kind::Add => Span {
+            lo: span.lo - value,
+            hi: span.hi - value,
+        },
+        Kind::Subtract => Span {
+            lo: value - span.hi,
+            hi: value - span.lo,
+        },
+    }
+}
+
+/// Every starting value whose run ends at `target`, as disjoint intervals.
+///
+/// The set is held as disjoint intervals of *values after the instructions
+/// processed so far*, and one step backwards turns each interval into at most
+/// two:
+///
+/// - the post-values that came from an instruction that **ran**: invert them;
+/// - the post-values that came from one that **skipped**: a skipped instruction
+///   leaves the value alone, so those post-values are kept as they are, but only
+///   where the guard is false.
+///
+/// Those two ranges are the halves of the guard's threshold, which is why a
+/// guard costs one comparison and one inversion and not a search.
+fn preimage(program: &[Instruction], target: i64) -> Vec<Span> {
+    let mut spans = vec![Span {
+        lo: i128::from(target),
+        hi: i128::from(target),
+    }];
+
+    for instruction in program.iter().rev() {
+        let value = i128::from(instruction.value);
+        let mut next = Vec::with_capacity(spans.len() * 2);
+
+        for span in &spans {
+            let (ran, skipped) = match instruction.cond {
+                Cond::Always => {
+                    next.push(invert(instruction.kind, value, *span));
+                    continue;
+                }
+                // `ran` is the range of post-values whose pre-value passed the
+                // guard; `skipped` is the range where the pre-value did not, and
+                // a skipped instruction is the identity, so those survive as-is.
+                Cond::Less(limit) => {
+                    let limit = i128::from(limit);
+                    match instruction.kind {
+                        Kind::Add => (
+                            Span {
+                                lo: -UNBOUNDED,
+                                hi: limit + value - 1,
+                            },
+                            Span {
+                                lo: limit,
+                                hi: UNBOUNDED,
+                            },
+                        ),
+                        Kind::Subtract => (
+                            Span {
+                                lo: value - limit + 1,
+                                hi: UNBOUNDED,
+                            },
+                            Span {
+                                lo: limit,
+                                hi: UNBOUNDED,
+                            },
+                        ),
+                    }
+                }
+                Cond::Greater(limit) => {
+                    let limit = i128::from(limit);
+                    match instruction.kind {
+                        Kind::Add => (
+                            Span {
+                                lo: limit + value + 1,
+                                hi: UNBOUNDED,
+                            },
+                            Span {
+                                lo: -UNBOUNDED,
+                                hi: limit,
+                            },
+                        ),
+                        Kind::Subtract => (
+                            Span {
+                                lo: -UNBOUNDED,
+                                hi: value - limit - 1,
+                            },
+                            Span {
+                                lo: -UNBOUNDED,
+                                hi: limit,
+                            },
+                        ),
+                    }
+                }
+            };
+
+            if let Some(hit) = span.intersect(ran) {
+                next.push(invert(instruction.kind, value, hit));
+            }
+            if let Some(hit) = span.intersect(skipped) {
+                next.push(hit);
+            }
+        }
+
+        // Overlapping and touching intervals are the same set of values, and
+        // merging them is what keeps the set small: without it the count is
+        // right and the memory is astronomic.
+        next.sort_unstable_by_key(|span| span.lo);
+        let mut merged: Vec<Span> = Vec::with_capacity(next.len());
+        for span in next {
+            match merged.last_mut() {
+                Some(last) if span.lo <= last.hi + 1 => last.hi = last.hi.max(span.hi),
+                _ => merged.push(span),
+            }
+        }
+        spans = merged;
+    }
+
+    assert!(
+        spans
+            .iter()
+            .all(|span| span.lo > -UNBOUNDED && span.hi < UNBOUNDED),
+        "an unbounded set of starting values would mean infinitely many answers"
+    );
+
+    spans
+}
+
+/// How many starting values there are, counted out of the intervals.
+fn preimage_count(program: &[Instruction], target: i64) -> u64 {
+    let total: u128 = preimage(program, target)
+        .iter()
+        .map(|span| (span.hi - span.lo + 1) as u128)
+        .sum();
+    u64::try_from(total).expect("the count fits in a u64")
+}
+
+/// How many location IDs run through the software to item 2026.
+pub fn part2(input: &[u8]) -> Answer {
+    Answer::Number(preimage_count(&parse(input), ITEM))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -274,5 +458,105 @@ acc = acc + -359
         assert_eq!(run(&above, 5), 5, "5 > 5 is false");
         assert_eq!(run(&above, 6), 7);
     }
-}
 
+    /// The location IDs the puzzle lists as producing item 2026, in order.
+    const EXAMPLE_LOCATIONS: [i64; 40] = [
+        412, 415, 416, 421, 422, 423, 424, 429, 430, 433, 438, 441, 442, 447, 448, 449, 450, 455,
+        456, 459, 460, 463, 464, 469, 470, 471, 472, 477, 478, 481, 486, 489, 490, 495, 496, 497,
+        498, 503, 504, 507,
+    ];
+
+    #[test]
+    fn example_has_exactly_the_forty_listed_locations() {
+        assert_eq!(part2(EXAMPLE), 40);
+
+        let found: Vec<i64> = preimage(&parse(EXAMPLE), ITEM)
+            .iter()
+            .flat_map(|span| (span.lo..=span.hi).map(|value| value as i64))
+            .collect();
+
+        assert_eq!(found, EXAMPLE_LOCATIONS);
+    }
+
+    #[test]
+    fn a_negative_location_id_counts() {
+        // 2026 gets here by skipping the guard; -2016 gets here by running it,
+        // because 10 - (-2016) is 2026. One of the two is negative, which is why
+        // scanning upwards from zero would miss half the answer.
+        let program = parse(b"acc = 10 - acc if acc < 0\n");
+        assert_eq!(preimage_count(&program, 2026), 2);
+        assert_eq!(run(&program, 2026), 2026);
+        assert_eq!(run(&program, -2016), 2026);
+    }
+
+    #[test]
+    fn an_unguarded_reflection_has_one_preimage() {
+        // `acc = 10 - acc` is a bijection, so there is exactly one starting value.
+        let program = parse(b"acc = 10 - acc\n");
+        assert_eq!(preimage_count(&program, 2026), 1);
+        assert_eq!(run(&program, -2016), 2026);
+    }
+
+    /// A tiny deterministic generator, so the fuzz test needs no dependency and
+    /// fails the same way every time it fails.
+    struct Rng(u64);
+
+    impl Rng {
+        fn next(&mut self) -> i64 {
+            self.0 = self
+                .0
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((self.0 >> 33) % 81) as i64 - 40
+        }
+    }
+
+    #[test]
+    fn inverses_agree_with_brute_force_on_random_programs() {
+        let mut rng = Rng(11);
+
+        for trial in 0..200 {
+            let lines = 2 + (rng.next().rem_euclid(7) as usize);
+            let mut text = String::new();
+
+            for _ in 0..lines {
+                let value = rng.next();
+                let add = rng.next() > 0;
+                let guard = rng.next();
+
+                if add {
+                    text.push_str(&format!("acc = acc + {value}"));
+                } else {
+                    text.push_str(&format!("acc = {value} - acc"));
+                }
+                if guard < -10 {
+                    text.push_str(&format!(" if acc < {}", rng.next()));
+                } else if guard > 10 {
+                    text.push_str(&format!(" if acc > {}", rng.next()));
+                }
+                text.push('\n');
+            }
+
+            let target = rng.next();
+            let program = parse(text.as_bytes());
+            let spans = preimage(&program, target);
+
+            // Small constants and few instructions keep every answer well inside
+            // the window the brute force can afford; the assert is what makes
+            // the comparison a proof rather than a sample.
+            assert!(
+                spans
+                    .iter()
+                    .all(|span| span.lo >= -2000 && span.hi <= 2000),
+                "trial {trial} left the brute-force window:\n{text}"
+            );
+
+            let counted: u64 = preimage_count(&program, target);
+            let brute = (-2000..=2000)
+                .filter(|&start| run(&program, start) == target)
+                .count() as u64;
+
+            assert_eq!(counted, brute, "trial {trial}, target {target}:\n{text}");
+        }
+    }
+}

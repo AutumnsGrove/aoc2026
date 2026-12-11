@@ -36,16 +36,16 @@ what the budget actually buys. Each one is written the way that language would
 write it, so reading them side by side is the point.
 
 Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
-2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08, day 9 on 2026-12-09 and
-day 10 on 2026-12-10 — see the note about the load average below):
+2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08, day 9 on 2026-12-09, day 10 on
+2026-12-10 and day 11 on 2026-12-11 — see the note about the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Day 10 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 51 462.9 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 52 756.9 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 89 571.2 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 437 112.5 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 1 213 675.3 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Day 10 | Day 11 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 51 462.9 µs | 15 182.1 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 52 756.9 µs | 11 285.6 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 89 571.2 µs | 26 404.3 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 437 112.5 µs | 52 010.4 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 1 213 675.3 µs | 255 221.4 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -56,6 +56,13 @@ factor of a hundred: 2 µs for three presses, 238 µs for pressing until nothing
 turns up, which is small enough that Rust and C are still inside their start-up
 noise while Go, Bun and Python now stand clear of theirs. Start-up is `--help`,
 the same program doing nothing.
+
+Day 11 is the exception to the whole table: its part 2 asks for every starting
+value that reaches 2026 — 155 439 761 028 580 of them, spread over ±10^14 — which
+is solved backwards over intervals of values rather than forwards, and costs
+7.0 ms in Rust against 5.2 µs for part 1. That is the largest gap between two
+halves of one puzzle here, and it is why Rust and C now lead the table instead of
+being inside their start-up noise: the inversion is most of the 11 to 15 ms.
 
 Day 8 is the same story as days 1 and 2, one column further along: 0.6 to 1.1 µs
 of solving against 1.9 to 12.6 ms of arriving, so every cell in that column is
@@ -335,7 +342,10 @@ accepted it.
 | 5 | Fancy microwave | ✔ | ✔ |
 | 6 | Tangled lights | ✔ | ✔ |
 | 7 | Emergency backup shovel | ✔ | ✔ |
-| 8 | Pass password word | ✔ | |
+| 8 | Pass password word | ✔ | ✔ |
+| 9 | Mainboard traces | ✔ | ✔ |
+| 10 | Icy robot lake | ✔ | ✔ |
+| 11 | Warehouse software | ✔ | |
 
 ## Layout
 
