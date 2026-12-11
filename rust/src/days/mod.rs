@@ -20,6 +20,7 @@ pub mod day07;
 pub mod day08;
 pub mod day09;
 pub mod day10;
+pub mod day11;
 
 use std::fmt;
 
@@ -143,6 +144,11 @@ pub const DAYS: &[Day] = &[
         number: 10,
         part1: day10::part1,
         part2: Some(day10::part2),
+    },
+    Day {
+        number: 11,
+        part1: day11::part1,
+        part2: None,
     },
 ];
 /// Look a day up by number, with an error worth reading.
