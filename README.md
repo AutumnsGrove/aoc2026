@@ -37,15 +37,16 @@ write it, so reading them side by side is the point.
 
 Every day, whole process, best of 20 runs (Apple M2, 2026-12-05, day 6 on
 2026-12-06, day 7 on 2026-12-07, day 8 on 2026-12-08, day 9 on 2026-12-09, day 10 on
-2026-12-10 and day 11 on 2026-12-11 — see the note about the load average below):
+2026-12-10, day 11 on 2026-12-11 and day 12 on 2026-12-12 — see the note about
+the load average below):
 
-| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Day 10 | Day 11 | Start-up |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 51 462.9 µs | 15 182.1 µs | 1 910.5 µs |
-| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 52 756.9 µs | 11 285.6 µs | 2 234.3 µs |
-| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 89 571.2 µs | 26 404.3 µs | 2 583.0 µs |
-| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 437 112.5 µs | 52 010.4 µs | 4 029.7 µs |
-| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 1 213 675.3 µs | 255 221.4 µs | 10 607.7 µs |
+| Language | Day 1 | Day 2 | Day 3 | Day 4 | Day 5 | Day 6 | Day 7 | Day 8 | Day 9 | Day 10 | Day 11 | Day 12 | Start-up |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| C | 1 858.9 µs | 1 882.9 µs | 6 306.8 µs | 2 299.9 µs | 2 284.7 µs | 2 056.4 µs | 3 468.3 µs | 1 866.6 µs | 4 688.2 µs | 51 462.9 µs | 15 182.1 µs | 14 969.9 µs | 1 910.5 µs |
+| Rust | 2 535.2 µs | 2 284.7 µs | 6 591.7 µs | 2 524.8 µs | 2 450.5 µs | 2 497.6 µs | 4 356.4 µs | 2 264.5 µs | 4 609.4 µs | 52 756.9 µs | 11 285.6 µs | 18 949.5 µs | 2 234.3 µs |
+| Go | 2 844.5 µs | 2 583.6 µs | 6 992.9 µs | 3 227.2 µs | 3 918.2 µs | 2 962.5 µs | 4 554.3 µs | 2 865.8 µs | 6 682.0 µs | 89 571.2 µs | 26 404.3 µs | 45 697.2 µs | 2 583.0 µs |
+| TypeScript (Bun) | 8 221.9 µs | 8 105.8 µs | 25 188.3 µs | 10 258.5 µs | 12 223.1 µs | 12 162.6 µs | 16 308.4 µs | 8 873.6 µs | 42 646.3 µs | 437 112.5 µs | 52 010.4 µs | 60 557.8 µs | 4 029.7 µs |
+| Python | 12 748.9 µs | 11 428.2 µs | 166 597.2 µs | 26 535.9 µs | 26 974.1 µs | 18 146.3 µs | 145 525.6 µs | 12 571.9 µs | 159 463.2 µs | 1 213 675.3 µs | 255 221.4 µs | 515 903.2 µs | 10 607.7 µs |
 
 Read that table for the runtimes, not the puzzles. Days 1, 2 and 4 spend more
 milliseconds arriving than solving, and their columns disagree by less than the
@@ -63,6 +64,22 @@ is solved backwards over intervals of values rather than forwards, and costs
 7.0 ms in Rust against 5.2 µs for part 1. That is the largest gap between two
 halves of one puzzle here, and it is why Rust and C now lead the table instead of
 being inside their start-up noise: the inversion is most of the 11 to 15 ms.
+
+Day 12 is the second heaviest day of the month and the first whose cost has nothing
+to do with the input's size. Eight recursive expansions of a 19×19 grid of room
+names, then every room deployed mundanely, is a map 19^10 = 6 131 066 257 801
+pixels on a side; the schematic is 27 862 bytes and the answer is
+835 352 787 954 866 steps, and neither number says anything about the other. The map
+is still never built. Every room has one doorway at the middle of each side, so a
+room type is summarised by the distances between four doorways, and a level up is a
+shortest-path search over that type's 19×19 blocks: 36 room types, nine
+compositions, four searches of 1 444 nodes each. C 12.6 ms in process, Rust 16.0 ms,
+Bun 36.3 ms, Go 41.5 ms, Python 503.5 ms — the same work whether the map is 361
+pixels or 6 × 10^12, and Python's whole-process 515 903 µs is the first column in
+this table where a solve, and not interpreter start-up, is the number. Bun's
+in-process row beats Go's here and its whole-process row does not, because a single
+cold run of the search costs Bun 79.6 ms and its fifth costs 36.0 ms: a process
+number is one run, before the JIT has seen the loop twice.
 
 Day 8 is the same story as days 1 and 2, one column further along: 0.6 to 1.1 µs
 of solving against 1.9 to 12.6 ms of arriving, so every cell in that column is
@@ -97,7 +114,9 @@ in whole microseconds. Day 9's Python and Bun rows are best of five and C's part
 best of three, because a part there is tens of milliseconds rather than tens of
 microseconds. Day 10's Python and Bun part 2 are best of five for the same reason,
 C's part 1 is a batch of 20 solves divided by 20, and its part 2 uses a volatile
-sink so clang cannot hoist the solve out of the timing loop.
+sink so clang cannot hoist the solve out of the timing loop. Day 11 and day 12 are
+not columns in this table: they are single-part days so far, and their numbers and
+their stories are in [`results/README.md`](results/README.md).
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -331,7 +350,8 @@ repository root and reads them from there.
 ## Status
 
 Answers are in [`results/ANSWERS.md`](results/ANSWERS.md) — `✔` means the site
-accepted it.
+accepted it, `pending` means the number is written down, checked twice and not yet
+submitted, and `—` means the part does not exist yet.
 
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
@@ -346,6 +366,7 @@ accepted it.
 | 9 | Mainboard traces | ✔ | ✔ |
 | 10 | Icy robot lake | ✔ | ✔ |
 | 11 | Warehouse software | ✔ | ✔ |
+| 12 | Unfathomable workshop | pending | — |
 
 ## Layout
 

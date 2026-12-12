@@ -18,8 +18,10 @@ is milliseconds in every language, by nature rather than by accident) and day 9
 (the first day that needs a search, and the first where a language-specific bug —
 a Go slice sharing an array, a TypeScript bit running out — hid in only one of the
 five) day 10 (the first day whose two parts are different problems: an
-assignment, then a shortest common word) and day 11 (the first day whose part 2 is
-an inversion, and the first where inverting costs a thousand times running).
+assignment, then a shortest common word), day 11 (the first day whose part 2 is
+an inversion, and the first where inverting costs a thousand times running) and
+day 12 (the first day whose map is too large to build: 6.1 × 10^12 pixels on a side,
+answered by composing four-doorway summaries up from the rooms).
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -652,6 +654,71 @@ walk, and every one agreed. On the real input, all 123 392 spans were then probe
 four times: the two endpoints must land on 2026, and the points just outside must
 not. 493 568 probes, no disagreements. The worked example is the other check: the
 inversion returns exactly the 40 location IDs the puzzle lists, 412 to 507.
+
+### Day 12: a map 6.1 × 10^12 pixels wide, answered without building it
+
+Eight recursive expansions of a 19×19 grid of room names, then every room deployed
+mundanely, is a map 19^10 = 6 131 066 257 801 pixels on a side. The schematic is
+27 862 bytes and the answer is 835 352 787 954 866 steps; the two numbers say
+nothing about each other, and no implementation allocates anything proportional to
+either.
+
+The map is self-similar. Each room has exactly one doorway, at the middle of each
+side, so every doorway in the map sits on a row or column that is ≡ 9 (mod 19) — and
+a block of any size is one of the same 36 name grids laid out as 19×19 blocks one
+level down. A room type is therefore summarised by the distances between its four
+doorways: level 1 is four breadth-first searches over the 19×19 floor, and level k+1
+is a shortest-path search over that type's 19×19 blocks with the level-k matrices as
+the weights of the edges inside them. 36 room types, nine compositions, four
+searches of 1 444 nodes each.
+
+| In process | Part 1 |
+|---|---:|
+| C | 12.61 ms |
+| Rust | 15.98 ms |
+| TypeScript (Bun) | 36.34 ms |
+| Go | 41.48 ms |
+| Python | 503.5 ms |
+
+- **Only the middle doorway is kept, and that is a proof rather than a shortcut.**
+  A block's left side has 19^k doorways, and keeping them all would be exponential
+  in the number of levels. The middle one stays the middle one at every scale — the
+  middle doorway of the middle block of the middle row — so a summary written in
+  terms of it composes with itself. Three independent checks say it is exact: the
+  relaxed model, where a path may use any doorway and the rows on either side of a
+  boundary need not line up (a true lower bound, since every real path maps to one
+  of its paths), gives the same number at every level; brute-force BFS on the whole
+  deployed map agrees at 361 and at 6 859 pixels; and the puzzle's own worked
+  example reproduces at both of its stated answers, 40 steps at level 2 and
+  19 472 200 at level 10. A wrong middle doorway would have shown up as a lower
+  bound below the answer long before the site rejected it.
+- **Go is 3.3× C here, and it is `container/heap`.** Every push boxes an entry into
+  an `any` and every pop type-asserts it back out; Rust's `BinaryHeap` stores the
+  pair inline and C's queue is two parallel arrays of key and value. The same file
+  with a plain two-array heap measured 22 323 µs against 41 477 µs. The idiomatic
+  version is what is committed and the price is written down here, not paid off: it
+  is a yardstick, and "Go as Go is written" is the thing being measured.
+- **Bun wins in process and loses the whole-process column.** 36.34 ms of solve
+  against Go's 41.48 ms, but 60 557.8 µs of wall clock against 45 697.2 µs. The
+  reason is warm-up, not start-up: one run of the search in a fresh process costs
+  Bun 79.6 ms, the second 48.3 ms, and the fifth 36.0 ms. A process number is the
+  first run, before the JIT has seen the loop twice; `--bench` is the fifth.
+- **Python's 503 ms is the first row in this file where a solve, not interpreter
+  start-up, is the whole number** — 515 903 µs of process against 10 607.7 µs of
+  starting an empty one, 48×. The work is 648 Dijkstras over 1 444 nodes, all in
+  `heapq` and dict lookups, which is C doing the looping.
+- **Nothing here is tuned.** 16 ms against a one-second budget for all fifty
+  answers is 1.6 % of it, and the day's shape is a fixed number of very small
+  searches. The one honest speed-up available — two searches instead of four,
+  mirroring by the symmetry of an undirected graph, worth about half — would hide
+  the four-doorway structure that is the whole explanation of the code, so it has
+  not been taken.
+
+**Where the day sits in the whole-process table.** Rust 18 949.5 µs, C 14 969.9 µs,
+Go 45 697.2 µs, TypeScript 60 557.8 µs and Python 515 903.2 µs, best of 20, against
+a Rust start-up of 2 234.3 µs. Day 12 is the second slowest day of the month in
+every language, behind day 10, and the first whose time does not move with the size
+of anything in the input.
 
 ## What the numbers say
 

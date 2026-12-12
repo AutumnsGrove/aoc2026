@@ -414,3 +414,13 @@ date,machine,language,scope,day,best_us,median_us
 2026-12-11,Apple_M2,python,startup,0,10626.2,11108.5
 2026-12-11,Apple_M2,ts,process,11,52010.4,54377.3
 2026-12-11,Apple_M2,ts,startup,0,4339.2,4504.8
+2026-12-12,Apple_M2,rust,process,12,18949.5,19479.3
+2026-12-12,Apple_M2,rust,startup,0,2218.6,2402.6
+2026-12-12,Apple_M2,c,process,12,14969.9,15288.4
+2026-12-12,Apple_M2,c,startup,0,1942.6,2084.9
+2026-12-12,Apple_M2,go,process,12,45697.2,46218.0
+2026-12-12,Apple_M2,go,startup,0,2697.7,2860.5
+2026-12-12,Apple_M2,python,process,12,515903.2,520157.7
+2026-12-12,Apple_M2,python,startup,0,10857.8,11438.8
+2026-12-12,Apple_M2,ts,process,12,60557.8,65933.2
+2026-12-12,Apple_M2,ts,startup,0,4377.7,4650.4
