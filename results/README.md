@@ -21,7 +21,8 @@ five) day 10 (the first day whose two parts are different problems: an
 assignment, then a shortest common word), day 11 (the first day whose part 2 is
 an inversion, and the first where inverting costs a thousand times running) and
 day 12 (the first day whose map is too large to build: 6.1 × 10^12 pixels on a side,
-answered by composing four-doorway summaries up from the rooms).
+answered by composing four-doorway summaries up from the rooms), and then the month
+in total.
 
 `timings.csv` is the log: one row per measurement, append-only, so December can be
 read backwards. This file explains what the columns mean and what the numbers do
@@ -707,7 +708,7 @@ searches of 1 444 nodes each.
   start-up, is the whole number** — 515 903 µs of process against 10 607.7 µs of
   starting an empty one, 48×. The work is 648 Dijkstras over 1 444 nodes, all in
   `heapq` and dict lookups, which is C doing the looping.
-- **Nothing here is tuned.** 16 ms against a one-second budget for all fifty
+- **Nothing here is tuned.** 16 ms against a one-second budget for all 23
   answers is 1.6 % of it, and the day's shape is a fixed number of very small
   searches. The one honest speed-up available — two searches instead of four,
   mirroring by the symmetry of an undirected graph, worth about half — would hide
@@ -725,6 +726,43 @@ Go 45 697.2 µs, TypeScript 60 557.8 µs and Python 515 903.2 µs, best of 20, a
 a Rust start-up of 2 234.3 µs. Day 12 is the second slowest day of the month in
 every language, behind day 10, and the first whose time does not move with the size
 of anything in the input.
+
+## The month in total
+
+Twelve days, one whole-process run per day, best of 20, added up. `make tally`
+prints exactly this from `timings.csv`, which is where every number below comes
+from; the run behind them is 2026-12-12, load average 3.7.
+
+| Language | Whole month | Per day | Start-up ×12 | Solving | Share |
+|---|---:|---:|---:|---:|---:|
+| C | 115.9 ms | 9.7 ms | 24.1 ms | 91.8 ms | 3.1 % |
+| Rust | 115.9 ms | 9.7 ms | 28.3 ms | 87.6 ms | 3.1 % |
+| Go | 204.4 ms | 17.0 ms | 32.6 ms | 171.8 ms | 5.5 % |
+| TypeScript (Bun) | 698.3 ms | 58.2 ms | 48.1 ms | 650.1 ms | 18.7 % |
+| Python | 2 592.0 ms | 216.0 ms | 127.2 ms | 2 464.8 ms | 69.6 % |
+| **all five** | **3 726.5 ms** | — | — | — | **100 %** |
+
+- **It is twelve runs, not one, and that is why C and Rust tie.** 115 925.3 µs
+  against 115 885.3 µs is a 40 µs difference on two sums of twelve best-of-20
+  whole-process measurements taken on different days at load averages between 0
+  and 8: the sums cannot resolve it, and no ordering should be read into it. The
+  rule itself is one process doing all twelve days — `make wall`, best of 20 —
+  which is **87 362.7 µs**. The 28.5 ms between the two figures is eleven arrivals
+  that the sum pays and the single process does not.
+- **Start-up is a fifth to a quarter of the compiled rows and 5 % of Python's.**
+  24.1 of C's 115.9 ms (20.8 %), 28.3 of Rust's (24.4 %), 32.6 of Go's (16.0 %),
+  48.1 of Bun's (6.9 %) — and 127.2 of Python's 2 592.0 ms (4.9 %). The longer a language takes to solve, the less of its total is
+  arriving; that is arithmetic, but it is the reason this table must not be read as
+  "what one program doing the month costs" in any language.
+- **One day sets every row.** Day 10 is 49.8 % of C's month (57.8 ms), 47.3 % of
+  Rust's (54.8 ms), 45.4 % of Go's (92.8 ms), 63.9 % of Bun's (446.2 ms) and 47.2 %
+  of Python's (1 223.7 ms). Without it the eleven other days come to 58.1 ms in C,
+  61.1 ms in Rust, 111.6 ms in Go, 252.1 ms in Bun and 1 368.3 ms in Python.
+- **The month fits the budget 11 times over in the compiled two.** 87.4 ms for the
+  whole event in one process against a one-second rule, with day 10 — the day whose
+  part 2 is a shortest common word — taking 55 of those milliseconds. The budget was
+  never in danger after day 10 was solved; what the five-language table bought is
+  the size of the margin, not the passing of it.
 
 ## What the numbers say
 

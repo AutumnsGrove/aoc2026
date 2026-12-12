@@ -1,7 +1,8 @@
 # aoc2026
 
-Advent of Code 2026 in Rust. Every star, and **the entire process — reading all
-25 inputs, solving all 50 parts, printing every answer — in under one second.**
+Advent of Code 2026 in Rust. Every star the month had, and **the entire process —
+reading all twelve inputs, solving all 23 parts, printing every answer — in under
+one second.** It takes 87 ms.
 
 ```sh
 make           # every solved day (Rust — the one that counts)
@@ -13,6 +14,7 @@ make wall      # the rule again, repeated, in microseconds
 make compare   # all five, on the same clock
 make c N=2     # one day in one yardstick language (c, go, python, ts)
 make results   # append this run to results/timings.csv
+make tally     # the month in total, every language, added up
 make test      # cargo test + every language's self-check, every day
 make agree     # the five implementations print the same line, every day
 ```
@@ -22,8 +24,9 @@ make agree     # the five implementations print the same line, every day
 Plenty of people will solve December by pasting each puzzle into an assistant and
 taking the answer. The interesting part is not the answer; it is what happens when
 the answer has to arrive in a microsecond. So the constraint here is a budget, not
-a leaderboard: 50 answers under 1 s of wall clock, on a laptop, with the inputs
-read from disk.
+a leaderboard: 23 answers under 1 s of wall clock, on a laptop, with the inputs
+read from disk. December 2026 ran twelve days, and its last page is an epilogue
+rather than a thirteenth puzzle.
 
 That makes the whole month a Rust course with daily homework. Everything is
 measured (`make bench`), everything is committed, and the slow days get explained.
@@ -92,6 +95,31 @@ Day 6's column was measured while the machine was busy — load average between 
 and 8, with a system daemon holding a core at 99 % — so treat it as roughly 30 %
 pessimistic and re-record it when the laptop is quiet. It was not moved by hand:
 a number in this table is what a command printed, load average and all.
+
+The whole month, then, in one table. Twelve days, one whole-process run per day,
+best of 20, added up — `make tally` prints exactly this from
+[`results/timings.csv`](results/timings.csv):
+
+| Language | Whole month | Per day | Start-up ×12 | Solving | Share |
+|---|---:|---:|---:|---:|---:|
+| C | 115.9 ms | 9.7 ms | 24.1 ms | 91.8 ms | 3.1 % |
+| Rust | 115.9 ms | 9.7 ms | 28.3 ms | 87.6 ms | 3.1 % |
+| Go | 204.4 ms | 17.0 ms | 32.6 ms | 171.8 ms | 5.5 % |
+| TypeScript (Bun) | 698.3 ms | 58.2 ms | 48.1 ms | 650.1 ms | 18.7 % |
+| Python | 2 592.0 ms | 216.0 ms | 127.2 ms | 2 464.8 ms | 69.6 % |
+| **all five** | **3 726.5 ms** | — | — | — | **100 %** |
+
+Read it with two things in mind. **It is twelve runs, not one**, so each language
+pays its start-up twelve times — 24 to 48 ms of the compiled rows, and the whole
+reason C and Rust tie at 115.9 ms to three decimal places: the difference between
+them is 40 µs, which is less than the noise of adding twelve recordings. The rule
+itself is one process doing all twelve days, and that is **87.4 ms** (`make wall`,
+best of 20) — the same puzzles, one arrival instead of twelve. **Python is 22× the
+compiled two, and 95 % of its total is solving**, not start-up: 2.46 s of work
+against 0.13 s of interpreter, where C spends a fifth of its total and Rust a
+quarter before the first puzzle starts. That is the whole month's lesson in one
+column: a second of budget buys the compiled languages the entire event eleven
+times over, and buys Python one of them.
 
 In process, input already in memory, best of 200:
 

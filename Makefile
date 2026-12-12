@@ -10,6 +10,7 @@
 #   make time       the rule, via /usr/bin/time -p
 #   make compare    all five, on the same clock, per day
 #   make results    append this run to results/timings.csv
+#   make tally      the month in total, every language, added up
 #   make inputs     record the inputs' checksums (not the inputs)
 #   make answers    the answers so far
 #   make test       cargo test, plus every language's self-check, per day
@@ -38,7 +39,7 @@ C_BINS    := $(foreach day,$(DAYS),target/day$(day))
 GO_BINS   := $(foreach day,$(DAYS),target/go/day$(day))
 YARD_DEPS := $(C_BINS) $(GO_BINS)
 
-.PHONY: default all day bench inner time wall c go python ts compare results inputs answers test agree fmt clean
+.PHONY: default all day bench inner time wall c go python ts compare results inputs answers tally test agree fmt clean
 
 default: all
 
@@ -126,6 +127,11 @@ inputs:
 
 answers:
 	@cat results/answers.csv
+
+# Twelve days, one whole-process run each, best of 20, added up. The number is the
+# CSV's, not a fresh measurement: run `make results` first if a day is missing.
+tally:
+	@./tools/tally.py
 
 test: $(YARD_DEPS)
 	cargo test --quiet --manifest-path rust/Cargo.toml
