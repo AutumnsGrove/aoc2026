@@ -201,7 +201,8 @@ def part1(raw: bytes) -> int:
 
 
 def report(raw: bytes) -> None:
-    # Part 2 is not unlocked yet; the em dash is what the other four print.
+    # Day 12 has no part 2: the puzzle's second page is the epilogue, with no
+    # question in it, so an em dash goes where the other days print an answer.
     print(f"day 12  part 1: {part1(raw)}  part 2: —")
 
 

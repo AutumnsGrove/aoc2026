@@ -405,7 +405,8 @@ func check() int {
 }
 
 func report(raw []byte) {
-	// Part 2 is not unlocked yet; the em dash is what the other four print.
+	// Day 12 has no part 2: the puzzle's second page is the epilogue, with no
+	// question in it, so an em dash goes where the other days print an answer.
 	fmt.Printf("day 12  part 1: %d  part 2: —\n", part1(raw))
 }
 

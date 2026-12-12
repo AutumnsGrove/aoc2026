@@ -714,6 +714,12 @@ searches of 1 444 nodes each.
   the four-doorway structure that is the whole explanation of the code, so it has
   not been taken.
 
+**There is no part 2.** Day 12's second page is the epilogue — the Elves short on
+thunder, petrichor, magic smoke and pixie dust, and the one thing the receiving
+department has plenty of — with no question in it. So the day's work is one solve,
+`part2` stays `None` in the registry for good, and every implementation prints an em
+dash where the other eleven days print a second number.
+
 **Where the day sits in the whole-process table.** Rust 18 949.5 µs, C 14 969.9 µs,
 Go 45 697.2 µs, TypeScript 60 557.8 µs and Python 515 903.2 µs, best of 20, against
 a Rust start-up of 2 234.3 µs. Day 12 is the second slowest day of the month in

@@ -154,6 +154,9 @@ pub const DAYS: &[Day] = &[
     Day {
         number: 12,
         part1: day12::part1,
+        // Not "not yet": day 12 has no part 2. The puzzle's second page is the
+        // epilogue, with no question in it, so this `None` is final and the day
+        // prints an em dash there forever.
         part2: None,
     },
 ];

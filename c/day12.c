@@ -415,7 +415,8 @@ static int check(void)
 
 static void report(const char *input, size_t len)
 {
-    /* Part 2 is not unlocked yet; the em dash is what the other four print. */
+    /* Day 12 has no part 2: the puzzle's second page is the epilogue, with no
+     * question in it, so an em dash goes where the other days print an answer. */
     printf("day 12  part 1: %llu  part 2: \xe2\x80\x94\n", part1(input, len));
 }
 

@@ -115,8 +115,8 @@ best of three, because a part there is tens of milliseconds rather than tens of
 microseconds. Day 10's Python and Bun part 2 are best of five for the same reason,
 C's part 1 is a batch of 20 solves divided by 20, and its part 2 uses a volatile
 sink so clang cannot hoist the solve out of the timing loop. Day 11 and day 12 are
-not columns in this table: they are single-part days so far, and their numbers and
-their stories are in [`results/README.md`](results/README.md).
+not columns in this table: day 12 has no part 2 at all, and both days' numbers and
+stories are in [`results/README.md`](results/README.md).
 Day 5's C row is where the two sorts show: `qsort`'s comparator is a call per
 compare and cost 4.5 µs, a written-out insertion sort 3.1 µs, and `calloc`-ing
 three buffers per solve cost another 3 µs on top of that — so all three are
@@ -351,7 +351,10 @@ repository root and reads them from there.
 
 Answers are in [`results/ANSWERS.md`](results/ANSWERS.md) — `✔` means the site
 accepted it, `pending` means the number is written down, checked twice and not yet
-submitted, and `—` means the part does not exist yet.
+submitted, and `—` means the puzzle has no such part. Day 12 is that case: its
+second page is the epilogue, all rooms and thunder and petrichor, with no question
+in it — so `part2: None` in the registry is final, all five implementations print an
+em dash there forever, and the month's puzzles are 23 parts over 12 days.
 
 | Day | Puzzle | Part 1 | Part 2 |
 |----:|--------|:------:|:------:|
@@ -366,7 +369,7 @@ submitted, and `—` means the part does not exist yet.
 | 9 | Mainboard traces | ✔ | ✔ |
 | 10 | Icy robot lake | ✔ | ✔ |
 | 11 | Warehouse software | ✔ | ✔ |
-| 12 | Unfathomable workshop | pending | — |
+| 12 | Unfathomable workshop | ✔ | — |
 
 ## Layout
 
